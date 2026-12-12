@@ -40,8 +40,7 @@ const contactIntroJa = siteConfig.contactIntroJa || [];
     </div>
     <div class="email-actions">
       <a href={`mailto:${fullEmail}`} class="badge-btn">
-        <span data-lang-only="en">SEND EMAIL</span>
-        <span data-lang-only="ja">メールを送る</span>
+        SEND EMAIL
       </a>
       <button type="button" class="badge-btn" id="copy-email-btn" data-email={fullEmail}>
         COPY
@@ -57,10 +56,7 @@ const contactIntroJa = siteConfig.contactIntroJa || [];
   <div class="counter-wrapper">
     <div class="visitor-counter widget">
       <div class="counter-content">
-        <div class="counter-label">
-          <span data-lang-only="en">Visits</span>
-          <span data-lang-only="ja">アクセス数</span>
-        </div>
+        <div class="counter-label">Visit</div>
         <div class="counter-display" id="visitor-counter-display">000142</div>
       </div>
     </div>
@@ -189,19 +185,12 @@ const contactIntroJa = siteConfig.contactIntroJa || [];
 </style>
 
 <script>
-  import { getLang } from '../scripts/lang';
-
   let copyResetTimer = 0;
-  let contactLangBound = false;
 
   const syncCopyButtonLabel = (copied = false) => {
     const copyBtn = document.getElementById('copy-email-btn') as HTMLButtonElement | null;
     if (!copyBtn) return;
-    if (copied) {
-      copyBtn.textContent = getLang() === 'ja' ? 'コピー済み' : 'COPIED';
-    } else {
-      copyBtn.textContent = getLang() === 'ja' ? 'コピー' : 'COPY';
-    }
+    copyBtn.textContent = copied ? 'COPIED' : 'COPY';
   };
 
   function initContact() {
@@ -224,13 +213,6 @@ const contactIntroJa = siteConfig.contactIntroJa || [];
           }
         });
       }
-    }
-
-    if (!contactLangBound) {
-      contactLangBound = true;
-      window.addEventListener('kyorodev:lang-change', () => {
-        syncCopyButtonLabel(false);
-      });
     }
 
     const counterEl = document.getElementById('visitor-counter-display');

@@ -32,7 +32,7 @@
   "spotify": {
     "enabled": true,
     "lanyardUserId": "980689739143327764",
-    "apiUrl": "",
+    "apiUrl": "/api/spotify",
     "trackTitle": "Focus / Coding Playlist",
     "artist": "Spotify",
     "album": "Late night builds",

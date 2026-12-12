@@ -23,9 +23,7 @@ const { Content } = await render(post);
 <Layout title={`${post.data.title} - KYORODEV`} description={post.data.summary}>
   <main class="post-main">
     <div class="post-topbar">
-      <a href="/blog" class="badge-btn">
-        &larr; <span data-lang-only="en">ALL POSTS</span><span data-lang-only="ja">記事一覧へ</span>
-      </a>
+      <a href="/blog" class="badge-btn">&larr; ALL POSTS</a>
     </div>
 
     <!-- Header bar echoing the Blog row format (date | source | readTime) -->
@@ -66,9 +64,7 @@ const { Content } = await render(post);
     <nav class="post-pagination post-reveal" aria-label="Blog pagination">
       {prevPost ? (
         <a href={`/blog/${prevPost.id}`} class="post-nav-card">
-          <span class="post-nav-dir">
-            &larr; <span data-lang-only="en">NEWER POST</span><span data-lang-only="ja">新しい記事</span>
-          </span>
+          <span class="post-nav-dir">&larr; NEWER POST</span>
           <span class="post-nav-title">{prevPost.data.title}</span>
           <span class="post-nav-date">{prevPost.data.date.replaceAll('-', '.')}</span>
         </a>
@@ -78,9 +74,7 @@ const { Content } = await render(post);
 
       {nextPost ? (
         <a href={`/blog/${nextPost.id}`} class="post-nav-card post-nav-next">
-          <span class="post-nav-dir">
-            <span data-lang-only="en">OLDER POST</span><span data-lang-only="ja">古い記事</span> &rarr;
-          </span>
+          <span class="post-nav-dir">OLDER POST &rarr;</span>
           <span class="post-nav-title">{nextPost.data.title}</span>
           <span class="post-nav-date">{nextPost.data.date.replaceAll('-', '.')}</span>
         </a>

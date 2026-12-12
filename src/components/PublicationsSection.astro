@@ -44,8 +44,7 @@ const visiblePublications = publications.slice(0, maxVisible);
 
         <div class="pub-card-footer">
           <a href={`/publications/${pub.id}`} class="pub-detail-link">
-            <span data-lang-only="en">READ ABSTRACT</span>
-            <span data-lang-only="ja">要旨を読む</span>
+            READ ABSTRACT
             <span class="pub-detail-arrow" aria-hidden="true">-&gt;</span>
           </a>
         </div>
@@ -55,18 +54,10 @@ const visiblePublications = publications.slice(0, maxVisible);
 
   <div class="section-bottom">
     <span class="section-hint">
-      <span data-lang-only="en">
-        Showing {visiblePublications.length} of {publications.length} publications
-      </span>
-      <span data-lang-only="ja">
-        {publications.length}件中 {visiblePublications.length}件を表示
-      </span>
+      Showing {visiblePublications.length} of {publications.length} publications
     </span>
     <div class="view-more">
-      <a href="/publications">
-        <span data-lang-only="en">VIEW ALL PUBLICATIONS -&gt;</span>
-        <span data-lang-only="ja">論文一覧へ -&gt;</span>
-      </a>
+      <a href="/publications">VIEW ALL PUBLICATIONS -&gt;</a>
     </div>
   </div>
 </section>

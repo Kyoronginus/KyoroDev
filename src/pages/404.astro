@@ -1,0 +1,136 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="404 - KYORODEV" description="Page not found." noindex={true}>
+  <main class="not-found-main">
+    <section class="not-found-window" aria-labelledby="error-code-heading">
+      <div class="nf-bar">
+        <span class="nf-bar-title">
+          <span class="nf-dot" aria-hidden="true"></span>
+          <span>ERR_404</span>
+        </span>
+        <span class="nf-bar-meta">STATUS · NOT FOUND</span>
+      </div>
+
+      <div class="nf-body">
+        <h1 class="nf-code" id="error-code-heading">404</h1>
+        <p class="nf-lead" data-lang-only="en">
+          This page doesn't exist or may have been moved.
+        </p>
+        <p class="nf-lead" data-lang-only="ja">
+          このページは存在しないか、移動したみたいです。
+        </p>
+
+        <div class="nf-actions">
+          <a href="/" class="badge-btn nf-primary-btn">
+            &larr; BACK TO HOME
+          </a>
+          <a href="/works" class="badge-btn">WORKS</a>
+          <a href="/blog" class="badge-btn">BLOG</a>
+          <a href="/publications" class="badge-btn">PUBLICATIONS</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<style>
+  .not-found-main {
+    max-width: var(--content-max-width);
+    width: var(--content-width);
+    min-height: calc(100svh - var(--navbar-height));
+    margin: 0 auto;
+    padding: 32px 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .not-found-window {
+    width: min(100%, 540px);
+    background-color: rgba(22, 22, 24, 0.92);
+    border: 1px solid var(--border);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .nf-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 30px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    background-color: rgba(15, 15, 16, 0.9);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+  }
+
+  .nf-bar-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-strong);
+    font-weight: 500;
+  }
+
+  .nf-dot {
+    width: 7px;
+    height: 7px;
+    background-color: var(--accent);
+    display: inline-block;
+  }
+
+  .nf-bar-meta {
+    color: var(--text-dim);
+  }
+
+  .nf-body {
+    padding: 34px 28px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .nf-code {
+    margin: 0;
+    font-size: clamp(3.4rem, 11vw, 5.2rem);
+    line-height: 0.95;
+    letter-spacing: 0.08em;
+    color: var(--text-strong);
+  }
+
+  .nf-lead {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.65;
+  }
+
+  .nf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .nf-primary-btn {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  @media (max-width: 600px) {
+    .nf-body {
+      padding: 24px 18px 22px;
+    }
+
+    .nf-actions {
+      width: 100%;
+    }
+  }
+</style>

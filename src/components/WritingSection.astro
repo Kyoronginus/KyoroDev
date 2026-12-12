@@ -98,10 +98,7 @@ const countFor = (id: BlogCategory) => {
       Showing {Math.min(posts.length, maxVisible)} of {posts.length} posts
     </span>
     <div class="view-more">
-      <a href="/blog">
-        <span data-lang-only="en">VIEW ALL POSTS -&gt;</span>
-        <span data-lang-only="ja">記事一覧へ -&gt;</span>
-      </a>
+      <a href="/blog">VIEW ALL POSTS -&gt;</a>
     </div>
   </div>
 </section>
@@ -255,11 +252,6 @@ const countFor = (id: BlogCategory) => {
 </style>
 
 <script>
-  import { getLang } from '../scripts/lang';
-
-  let activeRefreshHint: (() => void) | null = null;
-  let langListenerBound = false;
-
   function initBlogFilters() {
     const section = document.querySelector<HTMLElement>('[data-blog-section]');
     if (!section || section.dataset.bound === '1') return;
@@ -279,19 +271,9 @@ const countFor = (id: BlogCategory) => {
 
     const updateHint = () => {
       if (!hintEl) return;
-      if (getLang() === 'ja') {
-        const catLabel =
-          currentSelected === 'local'
-            ? 'ローカル記事'
-            : currentSelected === 'external'
-              ? '外部記事'
-              : '全記事';
-        hintEl.textContent = `${catLabel} ${lastMatchedTotal}件中 ${lastShownCount}件を表示`;
-      } else {
-        hintEl.textContent = `Showing ${lastShownCount} of ${lastMatchedTotal} ${
-          currentSelected === 'all' ? '' : `${currentSelected} `
-        }posts`;
-      }
+      hintEl.textContent = `Showing ${lastShownCount} of ${lastMatchedTotal} ${
+        currentSelected === 'all' ? '' : `${currentSelected} `
+      }posts`;
     };
 
     const applyFilter = (selected: string) => {
@@ -327,14 +309,6 @@ const countFor = (id: BlogCategory) => {
         applyFilter(btn.dataset.blogFilter || 'all');
       });
     });
-
-    activeRefreshHint = updateHint;
-    if (!langListenerBound) {
-      langListenerBound = true;
-      window.addEventListener('kyorodev:lang-change', () => {
-        activeRefreshHint?.();
-      });
-    }
 
     applyFilter('all');
   }

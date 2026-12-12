@@ -19,9 +19,7 @@ const { pub, prevPub, nextPub } = Astro.props;
 <Layout title={`${pub.venue} - KYORODEV`} description={pub.summary}>
   <main class="detail-main">
     <div class="detail-back">
-      <a href="/publications" class="badge-btn">
-        &larr; <span data-lang-only="en">ALL PUBLICATIONS</span><span data-lang-only="ja">論文一覧へ</span>
-      </a>
+      <a href="/publications" class="badge-btn">&larr; ALL PUBLICATIONS</a>
     </div>
 
     <article class="pub-details-panel detail-reveal">
@@ -48,8 +46,7 @@ const { pub, prevPub, nextPub } = Astro.props;
       <hr class="details-divider" />
 
       <section class="pub-section-block">
-        <h2 class="sub-label" data-lang-only="en">ABSTRACT</h2>
-        <h2 class="sub-label" data-lang-only="ja">要旨</h2>
+        <h2 class="sub-label">ABSTRACT</h2>
         <div class="pub-abstract-content" data-lang-only="en">
           {pub.abstract.map((paragraph) => (
             <p>{paragraph}</p>
@@ -64,8 +61,7 @@ const { pub, prevPub, nextPub } = Astro.props;
 
       {pub.highlights.length > 0 && (
         <section class="pub-section-block">
-          <h2 class="sub-label" data-lang-only="en">KEY CONTRIBUTIONS</h2>
-          <h2 class="sub-label" data-lang-only="ja">主な貢献</h2>
+          <h2 class="sub-label">KEY CONTRIBUTIONS</h2>
           <ul class="pub-highlights-list" data-lang-only="en">
             {pub.highlights.map((item) => (
               <li>{item}</li>
@@ -80,8 +76,7 @@ const { pub, prevPub, nextPub } = Astro.props;
       )}
 
       <section class="pub-section-block">
-        <h2 class="sub-label" data-lang-only="en">KEYWORDS</h2>
-        <h2 class="sub-label" data-lang-only="ja">キーワード</h2>
+        <h2 class="sub-label">KEYWORDS</h2>
         <div class="pub-tags">
           {pub.tags.map((tag) => (
             <span class="pub-tag">{tag}</span>
@@ -96,8 +91,7 @@ const { pub, prevPub, nextPub } = Astro.props;
           rel="noopener noreferrer"
           class="badge-btn"
         >
-          <span data-lang-only="en">{pub.urlLabel} -&gt;</span>
-          <span data-lang-only="ja">{pub.urlLabelJa || pub.urlLabel} -&gt;</span>
+          {pub.urlLabel} -&gt;
         </a>
       </div>
     </article>
@@ -105,9 +99,7 @@ const { pub, prevPub, nextPub } = Astro.props;
     <nav class="pub-pagination detail-reveal" aria-label="Publications pagination">
       {prevPub ? (
         <a href={`/publications/${prevPub.id}`} class="pagination-btn">
-          <span class="pagination-sub">
-            &larr; <span data-lang-only="en">PREVIOUS PUBLICATION</span><span data-lang-only="ja">前の論文</span>
-          </span>
+          <span class="pagination-sub">&larr; PREVIOUS PUBLICATION</span>
           <span class="pagination-venue">{prevPub.venue} · {prevPub.year}</span>
           <span class="pagination-title">{prevPub.title}</span>
         </a>
@@ -117,9 +109,7 @@ const { pub, prevPub, nextPub } = Astro.props;
 
       {nextPub ? (
         <a href={`/publications/${nextPub.id}`} class="pagination-btn pagination-next">
-          <span class="pagination-sub">
-            <span data-lang-only="en">NEXT PUBLICATION</span><span data-lang-only="ja">次の論文</span> &rarr;
-          </span>
+          <span class="pagination-sub">NEXT PUBLICATION &rarr;</span>
           <span class="pagination-venue">{nextPub.venue} · {nextPub.year}</span>
           <span class="pagination-title">{nextPub.title}</span>
         </a>

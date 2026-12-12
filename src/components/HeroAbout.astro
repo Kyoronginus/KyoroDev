@@ -92,8 +92,7 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
                   data-embed-url={spotifyEmbedUrl}
                   title="Toggle embedded player"
                 >
-                  <span data-lang-only="en">PLAY</span>
-                  <span data-lang-only="ja">再生</span>
+                  PLAY
                 </button>
               </div>
             )}
@@ -995,6 +994,7 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       });
     }
 
+    const SP_CACHE_KEY = 'kyorodev_spotify_last_track_v1';
     const spotifyLanyardId = (widget?.dataset.lanyardId || '').trim();
     const apiUrl = (widget?.dataset.apiUrl || '').trim();
     const fallback = {
@@ -1005,22 +1005,36 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       url: widget?.dataset.fallbackUrl || 'https://open.spotify.com/',
     };
 
+    const safeHttpUrl = (raw: string | undefined, defaultUrl: string) => {
+      if (!raw) return defaultUrl;
+      try {
+        const parsed = new URL(raw, window.location.origin);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : defaultUrl;
+      } catch {
+        return defaultUrl;
+      }
+    };
+
+    let hasRenderedTrack = false;
+    let useLanyardFallback = !apiUrl;
+    let lastLanyardJson: LanyardResponse | null = null;
+
     const setFallbackState = () => {
       if (!widget) return;
       widget.classList.remove('is-live');
       if (elTitle) {
         elTitle.textContent = fallback.title;
-        elTitle.href = fallback.url;
+        elTitle.href = safeHttpUrl(fallback.url, 'https://open.spotify.com/');
       }
       if (elArtist) {
         elArtist.textContent = fallback.album
           ? `${fallback.artist} — ${fallback.album}`
           : fallback.artist;
       }
-      if (elCoverLink) elCoverLink.href = fallback.url;
+      if (elCoverLink) elCoverLink.href = safeHttpUrl(fallback.url, 'https://open.spotify.com/');
       if (elCoverImg && elCoverFallback) {
         if (fallback.cover) {
-          elCoverImg.src = fallback.cover;
+          elCoverImg.src = safeHttpUrl(fallback.cover, '');
           elCoverImg.classList.remove('is-hidden');
           elCoverFallback.classList.add('is-hidden');
         } else {
@@ -1030,16 +1044,21 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       }
     };
 
-    const applyLiveTrack = (track: {
-      title: string;
-      artist: string;
-      album?: string;
-      cover?: string;
-      url?: string;
-    }) => {
-      if (!widget) return;
-      widget.classList.add('is-live');
-      const targetUrl = track.url || fallback.url;
+    const applyTrack = (
+      track: {
+        title: string;
+        artist: string;
+        album?: string;
+        cover?: string;
+        url?: string;
+      },
+      isLive: boolean,
+      persist = true
+    ) => {
+      if (!widget || !track.title) return;
+      hasRenderedTrack = true;
+      widget.classList.toggle('is-live', isLive);
+      const targetUrl = safeHttpUrl(track.url, fallback.url);
       if (elTitle) {
         elTitle.textContent = track.title;
         elTitle.href = targetUrl;
@@ -1048,29 +1067,76 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
         elArtist.textContent = track.album ? `${track.artist} — ${track.album}` : track.artist;
       }
       if (elCoverLink) elCoverLink.href = targetUrl;
-      if (elCoverImg && elCoverFallback && track.cover) {
-        elCoverImg.src = track.cover;
-        elCoverImg.alt = track.title;
-        elCoverImg.classList.remove('is-hidden');
-        elCoverFallback.classList.add('is-hidden');
+      if (elCoverImg && elCoverFallback) {
+        const safeCover = track.cover ? safeHttpUrl(track.cover, '') : '';
+        if (safeCover) {
+          elCoverImg.src = safeCover;
+          elCoverImg.alt = track.title;
+          elCoverImg.classList.remove('is-hidden');
+          elCoverFallback.classList.add('is-hidden');
+        } else {
+          elCoverImg.classList.add('is-hidden');
+          elCoverFallback.classList.remove('is-hidden');
+        }
+      }
+      if (persist) {
+        try {
+          localStorage.setItem(SP_CACHE_KEY, JSON.stringify(track));
+        } catch {
+          // Ignore storage failures
+        }
       }
     };
+
+    if (widget && apiUrl) {
+      try {
+        const rawCached = localStorage.getItem(SP_CACHE_KEY);
+        if (rawCached) {
+          const cachedTrack = JSON.parse(rawCached) as {
+            title?: string;
+            artist?: string;
+            album?: string;
+            cover?: string;
+            url?: string;
+          };
+          if (cachedTrack?.title) {
+            applyTrack(
+              {
+                title: cachedTrack.title,
+                artist: cachedTrack.artist || 'Spotify',
+                album: cachedTrack.album || '',
+                cover: cachedTrack.cover || '',
+                url: cachedTrack.url || fallback.url,
+              },
+              false,
+              false
+            );
+          }
+        }
+      } catch {
+        // Ignore storage failures
+      }
+    }
 
     const applyLanyardSpotify = (json: LanyardResponse | null) => {
       const spData = json?.data?.spotify;
       if (!json?.data?.listening_to_spotify || !spData?.song) {
-        setFallbackState();
+        if (!hasRenderedTrack) setFallbackState();
+        else widget?.classList.remove('is-live');
         return;
       }
-      applyLiveTrack({
-        title: spData.song,
-        artist: spData.artist || 'Spotify',
-        album: spData.album || '',
-        cover: spData.album_art_url || '',
-        url: spData.track_id
-          ? `https://open.spotify.com/track/${spData.track_id}`
-          : fallback.url,
-      });
+      applyTrack(
+        {
+          title: spData.song,
+          artist: spData.artist || 'Spotify',
+          album: spData.album || '',
+          cover: spData.album_art_url || '',
+          url: spData.track_id
+            ? `https://open.spotify.com/track/${spData.track_id}`
+            : fallback.url,
+        },
+        true
+      );
     };
 
     const primaryLanyardId = discordUserId || spotifyLanyardId;
@@ -1087,15 +1153,20 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
         );
         if (!res.ok) {
           applyDiscordPresence(null);
-          if (widget && !apiUrl && sameLanyardId) setFallbackState();
+          if (widget && useLanyardFallback && sameLanyardId && !hasRenderedTrack) {
+            setFallbackState();
+          }
           return;
         }
         const json = (await res.json()) as LanyardResponse;
+        lastLanyardJson = json;
         if (discordUserId) applyDiscordPresence(json.data || null);
-        if (widget && !apiUrl && sameLanyardId) applyLanyardSpotify(json);
+        if (widget && useLanyardFallback && sameLanyardId) applyLanyardSpotify(json);
       } catch {
         applyDiscordPresence(null);
-        if (widget && !apiUrl && sameLanyardId) setFallbackState();
+        if (widget && useLanyardFallback && sameLanyardId && !hasRenderedTrack) {
+          setFallbackState();
+        }
       }
     };
 
@@ -1104,18 +1175,39 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       try {
         if (apiUrl) {
           const res = await fetch(apiUrl);
-          if (!res.ok) return setFallbackState();
+          if (!res.ok) {
+            if (!hasRenderedTrack) setFallbackState();
+            return;
+          }
           const data = await res.json();
+          if (data.configured === false) {
+            useLanyardFallback = Boolean(spotifyLanyardId || discordUserId);
+            if (useLanyardFallback && lastLanyardJson) {
+              applyLanyardSpotify(lastLanyardJson);
+            } else if (!hasRenderedTrack && !spotifyLanyardId && !discordUserId) {
+              setFallbackState();
+            }
+            return;
+          }
+
+          useLanyardFallback = false;
           const playing = Boolean(data.isPlaying ?? data.is_playing);
-          const title = data.title || data.name;
-          if (!playing || !title) return setFallbackState();
-          applyLiveTrack({
-            title,
-            artist: data.artist || 'Spotify',
-            album: data.album || '',
-            cover: data.albumImageUrl || data.coverUrl || '',
-            url: data.songUrl || data.url || fallback.url,
-          });
+          const title = typeof data.title === 'string' ? data.title : typeof data.name === 'string' ? data.name : '';
+          if (title) {
+            applyTrack(
+              {
+                title,
+                artist: data.artist || 'Spotify',
+                album: data.album || '',
+                cover: data.albumImageUrl || data.coverUrl || '',
+                url: data.songUrl || data.url || fallback.url,
+              },
+              playing
+            );
+          } else {
+            widget.classList.remove('is-live');
+            if (!hasRenderedTrack) setFallbackState();
+          }
           return;
         }
 
@@ -1123,12 +1215,15 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
           const res = await fetch(
             `https://api.lanyard.rest/v1/users/${encodeURIComponent(spotifyLanyardId)}`
           );
-          if (!res.ok) return setFallbackState();
+          if (!res.ok) {
+            if (!hasRenderedTrack) setFallbackState();
+            return;
+          }
           const json = (await res.json()) as LanyardResponse;
           applyLanyardSpotify(json);
         }
       } catch {
-        setFallbackState();
+        if (!hasRenderedTrack) setFallbackState();
       }
     };
 
@@ -1139,7 +1234,7 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
 
     if (widget && (apiUrl || (spotifyLanyardId && !sameLanyardId))) {
       pollSpotifyStandalone();
-      spotifyPollTimer = window.setInterval(pollSpotifyStandalone, 25000);
+      spotifyPollTimer = window.setInterval(pollSpotifyStandalone, 15000);
     }
   }
 

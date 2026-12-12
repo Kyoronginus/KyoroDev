@@ -124,8 +124,7 @@ const countForCategory = (cat: string) =>
               </a>
 
               <a href={`/works/${work.id}`} class="work-detail-link">
-                <span data-lang-only="en">DETAILS</span>
-                <span data-lang-only="ja">詳しく見る</span>
+                DETAILS
                 <span class="detail-arrow" aria-hidden="true">-&gt;</span>
               </a>
             </div>
@@ -144,10 +143,7 @@ const countForCategory = (cat: string) =>
         Showing {Math.min(projects.length, maxVisible)} of {projects.length} works
       </span>
       <div class="view-more">
-        <a href="/works">
-          <span data-lang-only="en">VIEW ALL WORKS -&gt;</span>
-          <span data-lang-only="ja">制作一覧へ -&gt;</span>
-        </a>
+        <a href="/works">VIEW ALL WORKS -&gt;</a>
       </div>
     </div>
   </div>
@@ -416,11 +412,6 @@ const countForCategory = (cat: string) =>
 </style>
 
 <script>
-  import { getLang } from '../scripts/lang';
-
-  let activeRefreshWorksHint: (() => void) | null = null;
-  let worksLangBound = false;
-
   function initWorksFilter() {
     const section = document.querySelector<HTMLElement>('[data-works-section]');
     if (!section || section.dataset.bound === '1') return;
@@ -442,15 +433,9 @@ const countForCategory = (cat: string) =>
 
     const updateHint = () => {
       if (!hintEl) return;
-      if (getLang() === 'ja') {
-        const catLabel =
-          currentSelected === 'all' ? '全制作' : currentSelected.toUpperCase();
-        hintEl.textContent = `${catLabel} ${lastMatchedTotal}件中 ${lastShownCount}件を表示`;
-      } else {
-        hintEl.textContent = `Showing ${lastShownCount} of ${lastMatchedTotal} ${
-          currentSelected === 'all' ? '' : `${currentSelected} `
-        }works`;
-      }
+      hintEl.textContent = `Showing ${lastShownCount} of ${lastMatchedTotal} ${
+        currentSelected === 'all' ? '' : `${currentSelected} `
+      }works`;
     };
 
     function applyFilter(selectedFilter: string) {
@@ -489,14 +474,6 @@ const countForCategory = (cat: string) =>
         applyFilter(btn.dataset.worksFilter || 'all');
       });
     });
-
-    activeRefreshWorksHint = updateHint;
-    if (!worksLangBound) {
-      worksLangBound = true;
-      window.addEventListener('kyorodev:lang-change', () => {
-        activeRefreshWorksHint?.();
-      });
-    }
 
     applyFilter('all');
   }

@@ -27,46 +27,6 @@ const SOURCE_META: Record<PostSource, { label: string; shortTag: string }> = {
   qiita: { label: 'QIITA', shortTag: 'QT' },
 };
 
-/**
- * Sample external entries displayed until live feedUrl entries are configured in src/config/site.ts.
- * Contains only Kyoronginus-safe items with zero IRL/face links.
- */
-const EXAMPLE_EXTERNAL_POSTS: UnifiedPost[] = [
-  {
-    id: 'ext-github-oekakusa',
-    title: 'Oekakusa v2 — Tauri .clip watcher, GIF export, and composition analysis',
-    date: '2026-03-14',
-    source: 'github',
-    sourceLabel: 'GITHUB',
-    shortTag: 'GH',
-    url: 'https://github.com/Kyoronginus/oekakusa',
-    thumbnail: '/assets/projects/oekakusa-dashboard.png',
-    isExternal: true,
-  },
-  {
-    id: 'ext-zenn-fibonacci',
-    title: 'Fitting golden spirals onto anime lineart with Rust Axum & Monte Carlo',
-    date: '2026-01-22',
-    source: 'zenn',
-    sourceLabel: 'ZENN',
-    shortTag: 'ZN',
-    url: 'https://fibonacci-spiral-detecti-bf743.web.app/',
-    thumbnail: '/assets/projects/fibonacci-detection.png',
-    isExternal: true,
-  },
-  {
-    id: 'ext-note-kyororoom',
-    title: 'Building Kyororoom: physics hero carousel and Astro static optimization',
-    date: '2025-11-08',
-    source: 'note',
-    sourceLabel: 'NOTE',
-    shortTag: 'NT',
-    url: 'https://github.com/Kyoronginus/Kyororoom',
-    thumbnail: '/assets/projects/kyororoom.png',
-    isExternal: true,
-  },
-];
-
 function stripCdata(value: string): string {
   return value
     .replace(/^<!\[CDATA\[/, '')
@@ -170,8 +130,6 @@ export async function getUnifiedPosts(): Promise<UnifiedPost[]> {
       configuredFeeds.map((feed) => fetchExternalFeed(feed.id, feed.feedUrl))
     );
     externalPosts = settled.flat();
-  } else {
-    externalPosts = EXAMPLE_EXTERNAL_POSTS;
   }
 
   return [...localPosts, ...externalPosts].sort((a, b) => b.date.localeCompare(a.date));
