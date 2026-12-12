@@ -14,7 +14,8 @@ export interface SiteTabOptions {
   onWorksMaxVisibleChange?: (limit: number) => void;
 }
 
-const AVAILABLE_3D_LETTERS = new Set(['A', 'D', 'E', 'G', 'N', 'P', 'R', 'V']);
+const AVAILABLE_3D_LETTERS = new Set(['A', 'D', 'E', 'G', 'K', 'N', 'O', 'P', 'R', 'V', 'Y', '.']);
+const AVAILABLE_3D_LIST = [...AVAILABLE_3D_LETTERS].join(', ');
 
 export function initSiteTab(
   ctx: AdminContext,
@@ -35,6 +36,7 @@ export function initSiteTab(
   const elJpName = document.getElementById('st-jp-name') as HTMLInputElement;
   const elDomain = document.getElementById('st-domain') as HTMLInputElement;
   const elDesc = document.getElementById('st-description') as HTMLInputElement;
+  const elDiscordId = document.getElementById('st-discord-id') as HTMLInputElement;
   const elStatusLabel = document.getElementById('st-status-label') as HTMLInputElement;
   const elStatusActivity = document.getElementById('st-status-activity') as HTMLInputElement;
 
@@ -108,13 +110,13 @@ export function initSiteTab(
     const chars = Array.from(word.replace(/\s+/g, ''));
     const missing = [...new Set(chars.filter((c) => !AVAILABLE_3D_LETTERS.has(c)))];
     if (!chars.length) {
-      elHeroWordCheck.textContent = 'Enter 1+ letters (available .glb: A, D, E, G, N, P, R, V)';
+      elHeroWordCheck.textContent = `Enter 1+ glyphs (available .glb: ${AVAILABLE_3D_LIST})`;
       elHeroWordCheck.className = 'pane-hint';
     } else if (missing.length) {
-      elHeroWordCheck.textContent = `Missing .glb models for: ${missing.join(', ')} (available: A, D, E, G, N, P, R, V)`;
+      elHeroWordCheck.textContent = `Missing .glb models for: ${missing.join(', ')} (available: ${AVAILABLE_3D_LIST})`;
       elHeroWordCheck.className = 'pane-hint is-warn';
     } else {
-      elHeroWordCheck.textContent = `All ${chars.length} 3D letters available in public/assets/3D/`;
+      elHeroWordCheck.textContent = `All ${chars.length} 3D glyphs available in public/assets/3D/`;
       elHeroWordCheck.className = 'pane-hint is-ok';
     }
   };
@@ -257,6 +259,7 @@ export function initSiteTab(
     elJpName.value = cfg.jpName;
     elDomain.value = cfg.domain;
     elDesc.value = cfg.description;
+    if (elDiscordId) elDiscordId.value = cfg.discordUserId || '';
     elStatusLabel.value = cfg.statusLabel;
     elStatusActivity.value = cfg.statusActivity;
     elHeroBgWord.value = cfg.heroBgWord;
@@ -345,9 +348,10 @@ export function initSiteTab(
       jpName: elJpName.value.trim(),
       domain: elDomain.value.trim(),
       description: elDesc.value.trim(),
+      discordUserId: elDiscordId?.value.trim() || '',
       statusLabel: elStatusLabel.value.trim(),
       statusActivity: elStatusActivity.value.trim(),
-      heroBgWord: elHeroBgWord.value.trim(),
+      heroBgWord: elHeroBgWord.value.trim().toUpperCase(),
       heroWord: elHeroWord.value.trim().toUpperCase(),
       heroSubtitle: elHeroSubtitle.value.trim(),
       worksMaxVisible,

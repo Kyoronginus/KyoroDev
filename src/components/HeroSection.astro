@@ -1,10 +1,11 @@
 ---
 // Full-viewport Hero stage in Kyorodev's dark monochrome + #37c13e aesthetic:
-// - Background giant static "Portfolio" display text
-// - Foreground interactive Three.js 3D pixel-letter models ("DEVDEV" temporary)
+// - Background giant "PORTFOLIO" display text
+// - Foreground interactive Three.js 3D pixel-letter models ("KYORO.DEV")
 // - Balanced 4-corner perimeter framing (Profile, Works, Blog windows + identity meta)
 //   leaving the entire center horizontal band unobstructed for the 3D showcase
 import { siteConfig } from '../config/site';
+const heroBgWord = (siteConfig.heroBgWord || 'PORTFOLIO').toUpperCase();
 ---
 
 <section
@@ -15,7 +16,13 @@ import { siteConfig } from '../config/site';
 >
   <!-- Center Visual Stage (Backdrop word + Interactive 3D canvas) -->
   <div class="hero-visual-layer">
-    <div class="hero-bg-word" aria-hidden="true">{siteConfig.heroBgWord}</div>
+    <div
+      class="hero-bg-word"
+      data-hero-bg-word={heroBgWord}
+      aria-hidden="true"
+    >
+      {heroBgWord}
+    </div>
     <canvas
       class="hero-3d-canvas"
       data-hero-canvas
@@ -184,7 +191,7 @@ import { siteConfig } from '../config/site';
     z-index: 1;
   }
 
-  /* Layer 1: Giant static "Portfolio" text above/behind the 3D models */
+  /* Layer 1: Giant uppercase "PORTFOLIO" backdrop with katakata mechanical typing */
   .hero-bg-word {
     position: absolute;
     inset: 0;
@@ -194,9 +201,10 @@ import { siteConfig } from '../config/site';
     padding-bottom: clamp(148px, 23vh, 224px);
     font-family: 'DotGothic16', sans-serif;
     font-weight: bold;
-    font-size: clamp(3.4rem, 11vw, 10.2rem);
+    font-size: clamp(2.9rem, 9.8vw, 9.4rem);
     line-height: 0.95;
     letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: #2e3138;
     opacity: 1;
     pointer-events: none;
@@ -204,7 +212,97 @@ import { siteConfig } from '../config/site';
     white-space: nowrap;
   }
 
-  /* Layer 2: Foreground Three.js canvas ("DEVDEV") */
+  .hero-bg-word :global(.bg-word-track) {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  .hero-bg-word :global(.bg-word-track.is-lead-caret::before) {
+    content: '';
+    position: absolute;
+    left: -0.1em;
+    top: 14%;
+    bottom: 14%;
+    width: 0.07em;
+    background: #464e59;
+    animation: bgCaretBlink 0.72s steps(1, end) infinite;
+  }
+
+  .hero-bg-word :global(.bg-char-slot) {
+    position: relative;
+    display: inline-block;
+  }
+
+  .hero-bg-word :global(.bg-char) {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(-10px);
+    will-change: transform, opacity;
+  }
+
+  .hero-bg-word :global(.bg-char.is-typed) {
+    opacity: 1;
+    transform: translateY(0);
+    animation: bgKeyStrike 145ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+  }
+
+  .hero-bg-word :global(.bg-char-slot.has-caret::after) {
+    content: '';
+    position: absolute;
+    right: -0.02em;
+    top: 14%;
+    bottom: 14%;
+    width: 0.07em;
+    background: #464e59;
+    animation: bgCaretBlink 0.72s steps(1, end) infinite;
+  }
+
+  .hero-bg-word :global(.bg-word-track.is-idle .bg-char-slot.has-caret::after) {
+    opacity: 0.45;
+  }
+
+  @keyframes bgKeyStrike {
+    0% {
+      opacity: 0;
+      transform: translateY(-0.1em) scale(1.07) rotate(var(--clack-rot, -2.2deg));
+      color: #6b7380;
+    }
+    45% {
+      opacity: 1;
+      transform: translateY(0.035em) scale(0.96) rotate(calc(var(--clack-rot, -2.2deg) * -0.4));
+      color: #535b67;
+    }
+    75% {
+      opacity: 1;
+      transform: translateY(-0.014em) scale(1.01) rotate(0deg);
+      color: #3a404a;
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(0deg);
+      color: #2e3138;
+    }
+  }
+
+  @keyframes bgCaretBlink {
+    0%, 49% { opacity: 0.85; }
+    50%, 100% { opacity: 0.1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-bg-word :global(.bg-char) {
+      opacity: 1;
+      transform: none;
+      animation: none !important;
+    }
+    .hero-bg-word :global(.bg-char-slot.has-caret::after),
+    .hero-bg-word :global(.bg-word-track.is-lead-caret::before) {
+      display: none;
+    }
+  }
+
+  /* Layer 2: Foreground Three.js canvas ("KYORO.DEV") */
   .hero-3d-canvas {
     position: absolute;
     inset: 0;
@@ -485,7 +583,7 @@ import { siteConfig } from '../config/site';
     }
 
     .hero-bg-word {
-      font-size: clamp(3rem, 9.5vw, 7.6rem);
+      font-size: clamp(2.6rem, 8.8vw, 7.2rem);
       padding-bottom: clamp(118px, 21vh, 168px);
     }
 
@@ -560,7 +658,7 @@ import { siteConfig } from '../config/site';
     }
 
     .hero-bg-word {
-      font-size: clamp(2.1rem, 11.5vw, 3.6rem);
+      font-size: clamp(1.95rem, 10.4vw, 3.3rem);
       padding-bottom: clamp(78px, 13svh, 104px);
     }
 
@@ -618,11 +716,163 @@ import { siteConfig } from '../config/site';
   import { mountHeroLetters } from '../scripts/heroLetters';
 
   let cleanup: (() => void) | null = null;
+  let cleanupBgTyping: (() => void) | null = null;
   let mountedStage: HTMLElement | null = null;
+
+  function mountBgWordTyping(stage: HTMLElement): (() => void) | null {
+    const wordEl = stage.querySelector<HTMLElement>('[data-hero-bg-word]');
+    if (!wordEl) return null;
+
+    const fullText = (wordEl.dataset.heroBgWord || wordEl.textContent || 'PORTFOLIO')
+      .trim()
+      .toUpperCase();
+    if (!fullText) return null;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      wordEl.textContent = fullText;
+      return null;
+    }
+
+    const track = document.createElement('span');
+    track.className = 'bg-word-track is-lead-caret';
+
+    const slots: HTMLElement[] = [];
+    const chars: HTMLElement[] = [];
+
+    for (let i = 0; i < fullText.length; i++) {
+      const ch = fullText[i];
+      const slot = document.createElement('span');
+      slot.className = 'bg-char-slot';
+
+      const charSpan = document.createElement('span');
+      charSpan.className = 'bg-char';
+      charSpan.textContent = ch === ' ' ? '\u00A0' : ch;
+      const rot = (i % 2 === 0 ? -1 : 1) * (1.8 + ((i * 7) % 10) * 0.14);
+      charSpan.style.setProperty('--clack-rot', `${rot.toFixed(2)}deg`);
+
+      slot.appendChild(charSpan);
+      track.appendChild(slot);
+      slots.push(slot);
+      chars.push(charSpan);
+    }
+
+    wordEl.replaceChildren(track);
+
+    let disposed = false;
+    let timerId = 0;
+    let count = 0;
+    let phase: 'typing' | 'hold' | 'deleting' | 'pause' = 'typing';
+    let inView = true;
+
+    const clearTimer = () => {
+      if (timerId) {
+        window.clearTimeout(timerId);
+        timerId = 0;
+      }
+    };
+
+    const syncCaret = () => {
+      track.classList.toggle('is-lead-caret', count === 0);
+      track.classList.toggle('is-idle', phase === 'hold');
+      for (let i = 0; i < slots.length; i++) {
+        slots[i].classList.toggle('has-caret', count > 0 && i === count - 1);
+      }
+    };
+
+    const scheduleStep = (delayMs: number) => {
+      clearTimer();
+      if (disposed || document.hidden || !inView) return;
+      timerId = window.setTimeout(runStep, delayMs);
+    };
+
+    const runStep = () => {
+      timerId = 0;
+      if (disposed || document.hidden || !inView) return;
+
+      if (phase === 'typing') {
+        if (count < chars.length) {
+          chars[count].classList.add('is-typed');
+          count++;
+          syncCaret();
+          const jitter = 68 + Math.floor(Math.random() * 52) + (count === 4 ? 55 : 0);
+          scheduleStep(jitter);
+        } else {
+          phase = 'hold';
+          syncCaret();
+          scheduleStep(8500);
+        }
+        return;
+      }
+
+      if (phase === 'hold') {
+        phase = 'deleting';
+        syncCaret();
+        scheduleStep(48);
+        return;
+      }
+
+      if (phase === 'deleting') {
+        if (count > 0) {
+          count--;
+          chars[count].classList.remove('is-typed');
+          syncCaret();
+          scheduleStep(38 + Math.floor(Math.random() * 24));
+        } else {
+          phase = 'pause';
+          syncCaret();
+          scheduleStep(380);
+        }
+        return;
+      }
+
+      if (phase === 'pause') {
+        phase = 'typing';
+        syncCaret();
+        scheduleStep(90);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        clearTimer();
+      } else if (!disposed && inView && !timerId) {
+        scheduleStep(220);
+      }
+    };
+
+    let io: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(
+        (entries) => {
+          inView = entries.some((entry) => entry.isIntersecting);
+          if (!inView) {
+            clearTimer();
+          } else if (!disposed && !document.hidden && !timerId) {
+            scheduleStep(220);
+          }
+        },
+        { threshold: 0.05 }
+      );
+      io.observe(stage);
+    }
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    syncCaret();
+    scheduleStep(240);
+
+    return () => {
+      disposed = true;
+      clearTimer();
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }
 
   function teardownHero() {
     cleanup?.();
     cleanup = null;
+    cleanupBgTyping?.();
+    cleanupBgTyping = null;
     mountedStage = null;
   }
 
@@ -634,11 +884,12 @@ import { siteConfig } from '../config/site';
     }
 
     // Already mounted on this exact stage node — skip duplicate WebGL teardown/setup
-    if (stage === mountedStage && cleanup) return;
+    if (stage === mountedStage && (cleanup || cleanupBgTyping)) return;
 
     teardownHero();
+    cleanupBgTyping = mountBgWordTyping(stage);
     cleanup = mountHeroLetters(stage);
-    mountedStage = cleanup ? stage : null;
+    mountedStage = cleanup || cleanupBgTyping ? stage : null;
   }
 
   if (document.readyState === 'loading') {

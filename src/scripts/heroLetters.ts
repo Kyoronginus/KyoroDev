@@ -5,8 +5,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 /**
  * Available 3D pixel-letter models in /public/assets/3D/*.glb
  */
-const DEFAULT_HERO_WORD = 'DEVDEV';
-const SUPPORTED_LETTERS = new Set(['A', 'D', 'E', 'G', 'N', 'P', 'R', 'V']);
+const DEFAULT_HERO_WORD = 'KYORO.DEV';
+const SUPPORTED_LETTERS = new Set(['A', 'D', 'E', 'G', 'K', 'N', 'O', 'P', 'R', 'V', 'Y', '.']);
 
 interface LetterInstance {
   pivot: THREE.Group;
@@ -173,26 +173,29 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
   const uniqueChars = [...new Set(heroWord.split(''))];
 
   const loadNormalizedTemplate = async (char: string): Promise<{ group: THREE.Group; width: number }> => {
-    const url = `${normalizedBase}assets/3D/${char}.glb`;
+    const fileKey = char === '.' ? 'dot' : char;
+    const url = `${normalizedBase}assets/3D/${fileKey}.glb`;
     const gltf = await loader.loadAsync(url);
     const raw = gltf.scene;
 
-    // Auto-detect Blender flat-lying exports (e.g. D.glb) vs upright exports (E.glb, V.glb)
+    // Auto-detect Blender flat-lying exports (e.g. D.glb) vs upright exports (E.glb, V.glb).
+    // dot.glb is already upright with deeper Z extrusion (0.15 > 0.10), so skip the flip check for '.'.
     raw.updateMatrixWorld(true);
     const initialBox = new THREE.Box3().setFromObject(raw);
     const initialSize = initialBox.getSize(new THREE.Vector3());
 
-    if (initialSize.z > initialSize.y * 1.4) {
+    if (char !== '.' && initialSize.z > initialSize.y * 1.4) {
       raw.rotation.x += Math.PI / 2;
       raw.updateMatrixWorld(true);
     }
 
-    // Center geometry at origin and normalize uniform target height
+    // Center geometry at origin and normalize uniform font scale (preserve relative pixel scale for '.')
     const box = new THREE.Box3().setFromObject(raw);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
 
-    const scale = size.y > 0.001 ? targetHeight / size.y : 1;
+    const referenceHeight = char === '.' ? 0.5 : size.y;
+    const scale = referenceHeight > 0.001 ? targetHeight / referenceHeight : 1;
 
     const wrapper = new THREE.Group();
     raw.position.sub(center);
@@ -217,12 +220,12 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
   };
 
   let destroyed = false;
-  let totalWordWidth = 5.85;
+  let totalWordWidth = 8.2;
 
   // Subtle sculptural stagger & tilt across letters
-  const yStagger = [0.1, -0.07, 0.06, -0.09, 0.07, -0.05];
-  const zTilt = [-0.08, 0.06, -0.05, 0.07, -0.06, 0.07];
-  const yTurn = [0.18, -0.12, 0.15, -0.16, 0.13, -0.18];
+  const yStagger = [0.065, -0.045, 0.04, -0.055, 0.045, 0, -0.05, 0.05, -0.04];
+  const zTilt = [-0.06, 0.045, -0.04, 0.055, -0.045, 0.03, -0.05, 0.045, -0.055];
+  const yTurn = [0.14, -0.1, 0.11, -0.13, 0.1, 0.08, -0.12, 0.11, -0.14];
 
   const getStageSize = () => {
     const rect = canvas.getBoundingClientRect();
@@ -242,8 +245,8 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
     const vFovRad = THREE.MathUtils.degToRad(camera.fov);
     const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * camera.aspect);
 
-    const hPadding = width < 720 ? 1.42 : 1.72;
-    const vPadding = width < 720 ? 2.9 : 4.4;
+    const hPadding = width < 720 ? 1.18 : 1.48;
+    const vPadding = width < 720 ? 2.75 : 4.2;
     const neededZH = (totalWordWidth * hPadding) / (2 * Math.tan(hFovRad / 2));
     // Ensure vertical breathing room for top & bottom perimeter windows
     const neededZV = (targetHeight * vPadding) / (2 * Math.tan(vFovRad / 2));
@@ -368,10 +371,15 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
       if (destroyed) return;
       const templates = new Map(entries);
       const chars = heroWord.split('');
-      const gap = 0.16;
+      const gapAfter = (idx: number) =>
+        idx >= chars.length - 1
+          ? 0
+          : chars[idx] === '.' || chars[idx + 1] === '.'
+            ? 0.095
+            : 0.145;
 
       const widths = chars.map((c) => templates.get(c)?.width ?? 1.0);
-      totalWordWidth = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, chars.length - 1);
+      totalWordWidth = widths.reduce((sum, w, idx) => sum + w + gapAfter(idx), 0);
 
       let cursorX = -totalWordWidth / 2;
 
@@ -379,9 +387,10 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
         const tpl = templates.get(char);
         if (!tpl) return;
 
+        const isDot = char === '.';
         const w = widths[idx];
         const x = cursorX + w / 2;
-        cursorX += w + gap;
+        cursorX += w + gapAfter(idx);
 
         const clone = tpl.group.clone(true);
         const pivot = new THREE.Group();
@@ -389,13 +398,13 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
 
         const basePos = new THREE.Vector3(
           x,
-          yStagger[idx % yStagger.length],
-          idx % 2 === 0 ? 0.12 : -0.08
+          isDot ? -targetHeight * 0.4 : yStagger[idx % yStagger.length],
+          isDot ? 0.04 : idx % 2 === 0 ? 0.12 : -0.08
         );
         const baseRot = new THREE.Euler(
-          idx % 2 === 0 ? 0.06 : -0.05,
-          yTurn[idx % yTurn.length],
-          zTilt[idx % zTilt.length]
+          isDot ? 0.02 : idx % 2 === 0 ? 0.06 : -0.05,
+          isDot ? 0.08 : yTurn[idx % yTurn.length],
+          isDot ? 0.03 : zTilt[idx % zTilt.length]
         );
 
         pivot.position.copy(basePos);

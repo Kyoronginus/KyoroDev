@@ -1,9 +1,16 @@
----
+  ---
 // Direct dark-mode port of Kyororoom/src/components/about/AboutSection.astro
 import SocialLinks from './SocialLinks.astro';
 import { siteConfig } from '../config/site';
 
 const sp = siteConfig.spotify;
+const discordId = (
+  siteConfig.discordUserId ||
+  sp?.lanyardUserId ||
+  import.meta.env.DISCORD_ID ||
+  ''
+).trim();
+const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
 
 function toSpotifyEmbedUrl(rawUrl: string): string | null {
   try {
@@ -58,15 +65,13 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
         <div
           class="spotify-module widget"
           data-spotify-widget
-          data-lanyard-id={sp.lanyardUserId || ''}
+          data-lanyard-id={spotifyLanyardId}
           data-api-url={sp.apiUrl || ''}
           data-fallback-title={sp.trackTitle || 'Focus / Coding Playlist'}
           data-fallback-artist={sp.artist || 'Spotify'}
           data-fallback-album={sp.album || ''}
           data-fallback-cover={sp.coverUrl || ''}
           data-fallback-url={sp.trackUrl || 'https://open.spotify.com/'}
-          data-status-en={sp.statusEn || 'ON REPEAT'}
-          data-status-ja={sp.statusJa || 'よく聴く曲'}
         >
           <div class="sp-head">
             <div class="sp-head-left">
@@ -87,8 +92,8 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
               </span>
             </div>
 
-            <div class="sp-head-actions">
-              {spotifyEmbedUrl && (
+            {spotifyEmbedUrl && (
+              <div class="sp-head-actions">
                 <button
                   type="button"
                   class="sp-action-btn"
@@ -100,25 +105,8 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
                   <span data-lang-only="en">PLAY</span>
                   <span data-lang-only="ja">再生</span>
                 </button>
-              )}
-              <a
-                href={sp.trackUrl || 'https://open.spotify.com/'}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="sp-action-btn"
-                id="sp-open-link"
-                title="Open on Spotify"
-              >
-                -&gt;
-              </a>
-            </div>
-          </div>
-
-          <div class="sp-status-row">
-            <span class="sp-status-pill" id="sp-status-pill">
-              <span data-lang-only="en">{sp.statusEn || 'ON REPEAT'}</span>
-              <span data-lang-only="ja">{sp.statusJa || 'よく聴く曲'}</span>
-            </span>
+              </div>
+            )}
           </div>
 
           <div class="sp-body">
@@ -167,31 +155,27 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
             </div>
           </div>
 
-          <div class="sp-progress-row" id="sp-progress-row">
-            <div class="sp-progress-track">
-              <div class="sp-progress-fill" id="sp-progress-fill"></div>
-            </div>
-            <span class="sp-progress-time" id="sp-progress-time">
-              <span data-lang-only="en">SOUNDTRACK</span>
-              <span data-lang-only="ja">作業用BGM</span>
-            </span>
-          </div>
-
           {spotifyEmbedUrl && (
             <div class="sp-embed-wrap is-hidden" id="sp-embed-wrap"></div>
           )}
         </div>
       )}
 
-      <!-- Discord Status Widget (Kyororoom DiscordWidget port) -->
-      <div class="discord-widget widget">
+      <!-- Discord Status Widget (Live via Lanyard API, falls back to siteConfig) -->
+      <div
+        class="discord-widget widget"
+        data-discord-widget
+        data-discord-id={discordId}
+        data-fallback-label={siteConfig.statusLabel}
+        data-fallback-activity={siteConfig.statusActivity}
+      >
         <div class="discord-header">
-          <span class="status-dot"></span>
+          <span class="status-dot" id="discord-status-dot"></span>
           <span>STATUS</span>
         </div>
         <div class="discord-body">
-          <span class="status-text">{siteConfig.statusLabel}</span>
-          <div class="activity-text">{siteConfig.statusActivity}</div>
+          <span class="status-text" id="discord-status-text">{siteConfig.statusLabel}</span>
+          <div class="activity-text" id="discord-activity-text">{siteConfig.statusActivity}</div>
         </div>
       </div>
 
@@ -475,6 +459,7 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     display: inline-block;
     background: var(--accent);
     flex-shrink: 0;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
   }
 
   .discord-body {
@@ -584,11 +569,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     color: var(--text-strong);
   }
 
-  .sp-status-row {
-    display: flex;
-    align-items: center;
-  }
-
   .sp-eq {
     display: inline-flex;
     align-items: flex-end;
@@ -632,21 +612,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
   .spotify-module.is-live .sp-eq span:nth-child(4),
   .spotify-module:hover .sp-eq span:nth-child(4) {
     animation-delay: 0.12s;
-  }
-
-  .sp-status-pill {
-    font-family: 'IBM Plex Mono', 'DotGothic16', monospace;
-    font-size: 0.62rem;
-    letter-spacing: 0.05em;
-    padding: 1px 5px;
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    background: var(--bg);
-  }
-
-  .spotify-module.is-live .sp-status-pill {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .sp-head-actions {
@@ -740,41 +705,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     text-overflow: ellipsis;
   }
 
-  .sp-progress-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 2px;
-  }
-
-  .sp-progress-track {
-    flex: 1;
-    height: 2px;
-    background: var(--border-subtle);
-    overflow: hidden;
-  }
-
-  .sp-progress-fill {
-    height: 100%;
-    width: 34%;
-    background: var(--accent);
-    opacity: 0.55;
-    transition: width 0.35s linear, opacity 0.2s ease;
-  }
-
-  .spotify-module.is-live .sp-progress-fill {
-    opacity: 1;
-  }
-
-  .sp-progress-time {
-    font-family: 'IBM Plex Mono', 'DotGothic16', monospace;
-    font-size: 0.6rem;
-    color: var(--text-dim);
-    letter-spacing: 0.04em;
-    font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
-  }
-
   .sp-embed-wrap {
     border-top: 1px solid var(--border-subtle);
     background: #0f0f10;
@@ -813,84 +743,246 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
 </style>
 
 <script>
-  function loadLatestCommit() {
-    const linkEl = document.getElementById('gh-commit-link') as HTMLAnchorElement | null;
-    const msgEl = document.getElementById('gh-commit-msg');
-    const repoEl = document.getElementById('gh-commit-repo');
-    const username = linkEl?.dataset.githubUser;
+  const GH_CACHE_KEY = 'kyorodev_gh_commit_v1';
+  const GH_CACHE_TTL_MS = 3 * 60 * 1000;
 
-    if (!username || !msgEl || !repoEl) return;
-
-    fetch(`https://api.github.com/users/${username}/events/public`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          events: Array<{
-            type: string;
-            repo: { name: string };
-            created_at: string;
-            payload: { commits?: Array<{ message: string }> };
-          }> | null
-        ) => {
-          if (!Array.isArray(events)) {
-            msgEl.textContent = '"oekakusa desktop watcher"';
-            repoEl.textContent = 'Kyoronginus/oekakusa';
-            return;
-          }
-          const pushEvent = events.find((e) => e.type === 'PushEvent');
-          if (!pushEvent) {
-            msgEl.textContent = 'No recent commits';
-            repoEl.textContent = username;
-            return;
-          }
-          const commitMsg =
-            pushEvent.payload.commits?.at(-1)?.message?.split('\n')[0] || 'Push event';
-          msgEl.textContent = `"${commitMsg}"`;
-          repoEl.textContent = `${pushEvent.repo.name} • ${new Date(pushEvent.created_at).toLocaleDateString()}`;
-          linkEl.href = `https://github.com/${pushEvent.repo.name}`;
-        }
-      )
-      .catch(() => {
-        msgEl.textContent = '"oekakusa .clip tracker"';
-        repoEl.textContent = 'Kyoronginus/oekakusa';
-      });
+  interface CachedCommit {
+    username: string;
+    message: string;
+    repo: string;
+    date: string;
+    href: string;
+    ts: number;
   }
 
+  let githubPollTimer = 0;
+  let lanyardPollTimer = 0;
   let spotifyPollTimer = 0;
-  let spotifyTickTimer = 0;
 
-  function clearSpotifyTimers() {
+  function clearAboutTimers() {
+    if (githubPollTimer) {
+      window.clearInterval(githubPollTimer);
+      githubPollTimer = 0;
+    }
+    if (lanyardPollTimer) {
+      window.clearInterval(lanyardPollTimer);
+      lanyardPollTimer = 0;
+    }
     if (spotifyPollTimer) {
       window.clearInterval(spotifyPollTimer);
       spotifyPollTimer = 0;
     }
-    if (spotifyTickTimer) {
-      window.clearInterval(spotifyTickTimer);
-      spotifyTickTimer = 0;
+  }
+
+  async function loadLatestCommit() {
+    const linkEl = document.getElementById('gh-commit-link') as HTMLAnchorElement | null;
+    const msgEl = document.getElementById('gh-commit-msg');
+    const repoEl = document.getElementById('gh-commit-repo');
+    const username = linkEl?.dataset.githubUser?.trim();
+
+    if (!linkEl || !username || !msgEl || !repoEl) return;
+
+    const applyCommit = (entry: Omit<CachedCommit, 'username' | 'ts'>) => {
+      msgEl.textContent = `"${entry.message}"`;
+      msgEl.title = entry.message;
+      repoEl.textContent = entry.date ? `${entry.repo} • ${entry.date}` : entry.repo;
+      repoEl.title = repoEl.textContent;
+      linkEl.href = entry.href;
+    };
+
+    try {
+      const rawCache = localStorage.getItem(GH_CACHE_KEY);
+      if (rawCache) {
+        const cached = JSON.parse(rawCache) as CachedCommit;
+        if (cached.username === username && cached.message) {
+          applyCommit(cached);
+          if (Date.now() - cached.ts < GH_CACHE_TTL_MS) {
+            return;
+          }
+        }
+      }
+    } catch {
+      // Ignore storage failures
+    }
+
+    try {
+      const res = await fetch(
+        `https://api.github.com/users/${encodeURIComponent(username)}/events/public?per_page=15`
+      );
+      if (!res.ok) throw new Error(`GitHub events HTTP ${res.status}`);
+
+      const events = (await res.json()) as Array<{
+        type: string;
+        repo: { name: string };
+        created_at: string;
+        payload?: {
+          head?: string;
+          commits?: Array<{ message?: string; sha?: string }>;
+        };
+      }>;
+
+      const pushEvent = Array.isArray(events)
+        ? events.find((e) => e.type === 'PushEvent')
+        : undefined;
+
+      if (pushEvent) {
+        let message = pushEvent.payload?.commits?.at(-1)?.message?.split('\n')[0]?.trim() || '';
+        const headSha = pushEvent.payload?.head || pushEvent.payload?.commits?.at(-1)?.sha || '';
+
+        // GitHub Events API omits payload.commits on many PushEvents; fetch commit directly via head SHA
+        if (!message && headSha && pushEvent.repo?.name) {
+          try {
+            const commitRes = await fetch(
+              `https://api.github.com/repos/${pushEvent.repo.name}/commits/${headSha}`
+            );
+            if (commitRes.ok) {
+              const commitJson = (await commitRes.json()) as {
+                commit?: { message?: string };
+              };
+              message = commitJson.commit?.message?.split('\n')[0]?.trim() || '';
+            }
+          } catch {
+            // Fall through cleanly
+          }
+        }
+
+        const commitData: CachedCommit = {
+          username,
+          message: message || `Push to ${pushEvent.repo.name}`,
+          repo: pushEvent.repo.name,
+          date: new Date(pushEvent.created_at).toLocaleDateString(),
+          href: headSha
+            ? `https://github.com/${pushEvent.repo.name}/commit/${headSha}`
+            : `https://github.com/${pushEvent.repo.name}`,
+          ts: Date.now(),
+        };
+
+        applyCommit(commitData);
+        try {
+          localStorage.setItem(GH_CACHE_KEY, JSON.stringify(commitData));
+        } catch {
+          // Ignore storage quota
+        }
+        return;
+      }
+
+      // If no PushEvent sits in recent 90-day event window, check most recently pushed public repo
+      const reposRes = await fetch(
+        `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=pushed&per_page=1`
+      );
+      if (reposRes.ok) {
+        const repos = (await reposRes.json()) as Array<{
+          full_name: string;
+          html_url: string;
+          pushed_at: string;
+        }>;
+        const latestRepo = repos?.[0];
+        if (latestRepo) {
+          applyCommit({
+            message: `Updated ${latestRepo.full_name}`,
+            repo: latestRepo.full_name,
+            date: new Date(latestRepo.pushed_at).toLocaleDateString(),
+            href: latestRepo.html_url,
+          });
+          return;
+        }
+      }
+
+      msgEl.textContent = 'No recent commits';
+      repoEl.textContent = username;
+    } catch {
+      if (msgEl.textContent === 'Loading latest commit...') {
+        msgEl.textContent = '"oekakusa desktop watcher"';
+        repoEl.textContent = `${username}/oekakusa`;
+      }
     }
   }
 
-  function formatMmSs(ms: number): string {
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
-    const m = Math.floor(totalSec / 60);
-    const s = totalSec % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
+  interface LanyardResponse {
+    success?: boolean;
+    data?: {
+      discord_status?: string;
+      listening_to_spotify?: boolean;
+      spotify?: {
+        song?: string;
+        artist?: string;
+        album?: string;
+        album_art_url?: string;
+        track_id?: string;
+        timestamps?: { start?: number; end?: number };
+      } | null;
+      activities?: Array<{
+        id?: string;
+        type?: number;
+        name?: string;
+        state?: string;
+        details?: string;
+      }>;
+    };
   }
 
-  function initSpotifyWidget() {
-    clearSpotifyTimers();
-    const widget = document.querySelector<HTMLElement>('[data-spotify-widget]');
-    if (!widget) return;
+  function applyDiscordPresence(data: LanyardResponse['data'] | null) {
+    const widget = document.querySelector<HTMLElement>('[data-discord-widget]');
+    const dotEl = document.getElementById('discord-status-dot') as HTMLElement | null;
+    const statusEl = document.getElementById('discord-status-text');
+    const activityEl = document.getElementById('discord-activity-text');
+    if (!widget || !dotEl || !statusEl || !activityEl) return;
 
+    const fallbackLabel = widget.dataset.fallbackLabel || 'BUILDING';
+    const fallbackActivity = widget.dataset.fallbackActivity || 'dev.kyoronginus.com';
+
+    if (!data?.discord_status) {
+      dotEl.style.backgroundColor = 'var(--accent)';
+      dotEl.style.boxShadow = 'none';
+      statusEl.textContent = fallbackLabel;
+      activityEl.textContent = fallbackActivity;
+      activityEl.title = fallbackActivity;
+      return;
+    }
+
+    const status = data.discord_status.toLowerCase();
+    const colorMap: Record<string, string> = {
+      online: '#37c13e',
+      idle: '#faa61a',
+      dnd: '#f04747',
+      offline: '#747f8d',
+    };
+    const dotColor = colorMap[status] || '#747f8d';
+    dotEl.style.backgroundColor = dotColor;
+    dotEl.style.boxShadow = status === 'online' ? '0 0 6px rgba(55, 193, 62, 0.55)' : 'none';
+    statusEl.textContent = status.toUpperCase();
+
+    const activities = Array.isArray(data.activities) ? data.activities : [];
+    const customAct = activities.find(
+      (a) => (a.type === 4 || a.name === 'Custom Status') && a.state
+    );
+    const appAct = activities.find(
+      (a) => a.type !== 2 && a.id !== 'spotify:1' && a.type !== 4 && a.name && a.name !== 'Custom Status'
+    );
+
+    let activityLine = fallbackActivity;
+    if (customAct?.state) {
+      activityLine = `"${customAct.state}"`;
+    } else if (appAct?.name) {
+      activityLine = appAct.details ? `${appAct.name}: ${appAct.details}` : appAct.name;
+    }
+
+    activityEl.textContent = activityLine;
+    activityEl.title = activityLine;
+  }
+
+  function initSpotifyAndLanyardWidgets() {
+    clearAboutTimers();
+
+    const discordWidget = document.querySelector<HTMLElement>('[data-discord-widget]');
+    const discordUserId = (discordWidget?.dataset.discordId || '').trim();
+
+    const widget = document.querySelector<HTMLElement>('[data-spotify-widget]');
     const elTitle = document.getElementById('sp-track-title') as HTMLAnchorElement | null;
     const elArtist = document.getElementById('sp-track-artist');
-    const elOpen = document.getElementById('sp-open-link') as HTMLAnchorElement | null;
     const elCoverLink = document.getElementById('sp-cover-link') as HTMLAnchorElement | null;
     const elCoverImg = document.getElementById('sp-cover-img') as HTMLImageElement | null;
     const elCoverFallback = document.getElementById('sp-cover-fallback');
-    const elStatusPill = document.getElementById('sp-status-pill');
-    const elProgressFill = document.getElementById('sp-progress-fill') as HTMLElement | null;
-    const elProgressTime = document.getElementById('sp-progress-time');
     const elEmbedToggle = document.getElementById('sp-embed-toggle') as HTMLButtonElement | null;
     const elEmbedWrap = document.getElementById('sp-embed-wrap');
 
@@ -914,24 +1006,18 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       });
     }
 
-    const lanyardId = (widget.dataset.lanyardId || '').trim();
-    const apiUrl = (widget.dataset.apiUrl || '').trim();
+    const spotifyLanyardId = (widget?.dataset.lanyardId || '').trim();
+    const apiUrl = (widget?.dataset.apiUrl || '').trim();
     const fallback = {
-      title: widget.dataset.fallbackTitle || 'Focus / Coding Playlist',
-      artist: widget.dataset.fallbackArtist || 'Spotify',
-      album: widget.dataset.fallbackAlbum || '',
-      cover: widget.dataset.fallbackCover || '',
-      url: widget.dataset.fallbackUrl || 'https://open.spotify.com/',
-      statusEn: widget.dataset.statusEn || 'ON REPEAT',
-      statusJa: widget.dataset.statusJa || 'よく聴く曲',
+      title: widget?.dataset.fallbackTitle || 'Focus / Coding Playlist',
+      artist: widget?.dataset.fallbackArtist || 'Spotify',
+      album: widget?.dataset.fallbackAlbum || '',
+      cover: widget?.dataset.fallbackCover || '',
+      url: widget?.dataset.fallbackUrl || 'https://open.spotify.com/',
     };
 
-    let liveStart = 0;
-    let liveEnd = 0;
-
     const setFallbackState = () => {
-      liveStart = 0;
-      liveEnd = 0;
+      if (!widget) return;
       widget.classList.remove('is-live');
       if (elTitle) {
         elTitle.textContent = fallback.title;
@@ -942,7 +1028,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
           ? `${fallback.artist} — ${fallback.album}`
           : fallback.artist;
       }
-      if (elOpen) elOpen.href = fallback.url;
       if (elCoverLink) elCoverLink.href = fallback.url;
       if (elCoverImg && elCoverFallback) {
         if (fallback.cover) {
@@ -954,32 +1039,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
           elCoverFallback.classList.remove('is-hidden');
         }
       }
-      if (elStatusPill) {
-        elStatusPill.replaceChildren();
-        const sEn = document.createElement('span');
-        sEn.setAttribute('data-lang-only', 'en');
-        sEn.textContent = fallback.statusEn;
-        const sJa = document.createElement('span');
-        sJa.setAttribute('data-lang-only', 'ja');
-        sJa.textContent = fallback.statusJa;
-        elStatusPill.append(sEn, sJa);
-      }
-      if (elProgressFill) elProgressFill.style.width = '34%';
-      if (elProgressTime) {
-        elProgressTime.innerHTML =
-          '<span data-lang-only="en">SOUNDTRACK</span><span data-lang-only="ja">作業用BGM</span>';
-      }
-    };
-
-    const updateLiveProgress = () => {
-      if (!liveStart || !liveEnd || liveEnd <= liveStart) return;
-      const total = liveEnd - liveStart;
-      const elapsed = Math.min(total, Math.max(0, Date.now() - liveStart));
-      const pct = Math.max(0, Math.min(100, (elapsed / total) * 100));
-      if (elProgressFill) elProgressFill.style.width = `${pct.toFixed(1)}%`;
-      if (elProgressTime) {
-        elProgressTime.textContent = `${formatMmSs(elapsed)} / ${formatMmSs(total)}`;
-      }
     };
 
     const applyLiveTrack = (track: {
@@ -988,9 +1047,8 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       album?: string;
       cover?: string;
       url?: string;
-      startMs?: number;
-      endMs?: number;
     }) => {
+      if (!widget) return;
       widget.classList.add('is-live');
       const targetUrl = track.url || fallback.url;
       if (elTitle) {
@@ -1000,7 +1058,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       if (elArtist) {
         elArtist.textContent = track.album ? `${track.artist} — ${track.album}` : track.artist;
       }
-      if (elOpen) elOpen.href = targetUrl;
       if (elCoverLink) elCoverLink.href = targetUrl;
       if (elCoverImg && elCoverFallback && track.cover) {
         elCoverImg.src = track.cover;
@@ -1008,25 +1065,53 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
         elCoverImg.classList.remove('is-hidden');
         elCoverFallback.classList.add('is-hidden');
       }
-      if (elStatusPill) {
-        elStatusPill.innerHTML =
-          '<span data-lang-only="en">NOW PLAYING</span><span data-lang-only="ja">再生中</span>';
+    };
+
+    const applyLanyardSpotify = (json: LanyardResponse | null) => {
+      const spData = json?.data?.spotify;
+      if (!json?.data?.listening_to_spotify || !spData?.song) {
+        setFallbackState();
+        return;
       }
-      liveStart = track.startMs || 0;
-      liveEnd = track.endMs || 0;
-      if (liveStart && liveEnd > liveStart) {
-        updateLiveProgress();
-      } else {
-        if (elProgressFill) elProgressFill.style.width = '100%';
-        if (elProgressTime) {
-          elProgressTime.innerHTML =
-            '<span data-lang-only="en">LIVE</span><span data-lang-only="ja">LIVE</span>';
+      applyLiveTrack({
+        title: spData.song,
+        artist: spData.artist || 'Spotify',
+        album: spData.album || '',
+        cover: spData.album_art_url || '',
+        url: spData.track_id
+          ? `https://open.spotify.com/track/${spData.track_id}`
+          : fallback.url,
+      });
+    };
+
+    const primaryLanyardId = discordUserId || spotifyLanyardId;
+    const sharedLanyard = Boolean(primaryLanyardId);
+    const sameLanyardId =
+      Boolean(discordUserId && spotifyLanyardId && discordUserId === spotifyLanyardId) ||
+      (!spotifyLanyardId && Boolean(discordUserId));
+
+    const pollLanyard = async () => {
+      if (document.hidden || !primaryLanyardId) return;
+      try {
+        const res = await fetch(
+          `https://api.lanyard.rest/v1/users/${encodeURIComponent(primaryLanyardId)}`
+        );
+        if (!res.ok) {
+          applyDiscordPresence(null);
+          if (widget && !apiUrl && sameLanyardId) setFallbackState();
+          return;
         }
+        const json = (await res.json()) as LanyardResponse;
+        if (discordUserId) applyDiscordPresence(json.data || null);
+        if (widget && !apiUrl && sameLanyardId) applyLanyardSpotify(json);
+      } catch {
+        applyDiscordPresence(null);
+        if (widget && !apiUrl && sameLanyardId) setFallbackState();
       }
     };
 
-    const pollSpotify = async () => {
-      if (document.hidden) return;
+    const pollSpotifyStandalone = async () => {
+      if (document.hidden || !widget) return;
       try {
         if (apiUrl) {
           const res = await fetch(apiUrl);
@@ -1035,56 +1120,46 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
           const playing = Boolean(data.isPlaying ?? data.is_playing);
           const title = data.title || data.name;
           if (!playing || !title) return setFallbackState();
-          const duration = Number(data.durationMs ?? data.duration_ms ?? 0);
-          const progress = Number(data.progressMs ?? data.progress_ms ?? 0);
-          const now = Date.now();
           applyLiveTrack({
             title,
             artist: data.artist || 'Spotify',
             album: data.album || '',
             cover: data.albumImageUrl || data.coverUrl || '',
             url: data.songUrl || data.url || fallback.url,
-            startMs: duration > 0 ? now - progress : undefined,
-            endMs: duration > 0 ? now - progress + duration : undefined,
           });
           return;
         }
 
-        if (lanyardId) {
-          const res = await fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(lanyardId)}`);
+        if (spotifyLanyardId && !sameLanyardId) {
+          const res = await fetch(
+            `https://api.lanyard.rest/v1/users/${encodeURIComponent(spotifyLanyardId)}`
+          );
           if (!res.ok) return setFallbackState();
-          const json = await res.json();
-          const spData = json?.data?.spotify;
-          if (!json?.data?.listening_to_spotify || !spData?.song) {
-            return setFallbackState();
-          }
-          applyLiveTrack({
-            title: spData.song,
-            artist: spData.artist || 'Spotify',
-            album: spData.album || '',
-            cover: spData.album_art_url || '',
-            url: spData.track_id
-              ? `https://open.spotify.com/track/${spData.track_id}`
-              : fallback.url,
-            startMs: spData.timestamps?.start,
-            endMs: spData.timestamps?.end,
-          });
+          const json = (await res.json()) as LanyardResponse;
+          applyLanyardSpotify(json);
         }
       } catch {
         setFallbackState();
       }
     };
 
-    if (apiUrl || lanyardId) {
-      pollSpotify();
-      spotifyPollTimer = window.setInterval(pollSpotify, 25000);
-      spotifyTickTimer = window.setInterval(updateLiveProgress, 1000);
+    if (sharedLanyard) {
+      pollLanyard();
+      lanyardPollTimer = window.setInterval(pollLanyard, 30000);
+    }
+
+    if (widget && (apiUrl || (spotifyLanyardId && !sameLanyardId))) {
+      pollSpotifyStandalone();
+      spotifyPollTimer = window.setInterval(pollSpotifyStandalone, 25000);
     }
   }
 
   function initAboutWidgets() {
+    initSpotifyAndLanyardWidgets();
     loadLatestCommit();
-    initSpotifyWidget();
+    githubPollTimer = window.setInterval(() => {
+      if (!document.hidden) loadLatestCommit();
+    }, 120000);
   }
 
   if (document.readyState === 'loading') {
@@ -1093,5 +1168,5 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     initAboutWidgets();
   }
   document.addEventListener('astro:page-load', initAboutWidgets);
-  document.addEventListener('astro:before-swap', clearSpotifyTimers);
+  document.addEventListener('astro:before-swap', clearAboutTimers);
 </script>

@@ -773,18 +773,22 @@ const initialPosts = initialEntries.map((entry) => ({
             <input id="st-description" type="text" />
           </div>
           <div class="field">
-            <label for="st-status-label">STATUS WIDGET LABEL</label>
-            <input id="st-status-label" type="text" />
+            <label for="st-discord-id">DISCORD USER ID (Lanyard live Status + Spotify)</label>
+            <input id="st-discord-id" type="text" placeholder="e.g. 980689739143327764" />
           </div>
           <div class="field">
-            <label for="st-status-activity">STATUS WIDGET ACTIVITY</label>
+            <label for="st-status-label">FALLBACK STATUS LABEL</label>
+            <input id="st-status-label" type="text" />
+          </div>
+          <div class="field field-wide">
+            <label for="st-status-activity">FALLBACK STATUS ACTIVITY</label>
             <input id="st-status-activity" type="text" />
           </div>
         </div>
 
         <div class="meta-grid widget">
           <div class="field-section-head field-wide">
-            HERO SECTION (3D letters in public/assets/3D: A, D, E, G, N, P, R, V)
+            HERO SECTION (3D glyphs in public/assets/3D: A, D, E, G, K, N, O, P, R, V, Y, .)
           </div>
           <div class="field">
             <label for="st-hero-word">3D LETTER WORD</label>

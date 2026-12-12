@@ -33,6 +33,7 @@ export interface SiteConfig {
   githubUsername: string;
   xUrl: string;
   zennProfileUrl: string;
+  discordUserId?: string;
   statusLabel: string;
   statusActivity: string;
   heroBgWord: string;

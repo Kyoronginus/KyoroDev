@@ -10,10 +10,11 @@
   "githubUsername": "Kyoronginus",
   "xUrl": "https://x.com/kyoro_ina",
   "zennProfileUrl": "https://zenn.dev/",
+  "discordUserId": "980689739143327764",
   "statusLabel": "BUILDING",
   "statusActivity": "dev.kyoronginus.com",
-  "heroBgWord": "Portfolio",
-  "heroWord": "DEVDEV",
+  "heroBgWord": "PORTFOLIO",
+  "heroWord": "KYORO.DEV",
   "heroSubtitle": "Developer Portfolio",
   "heroNoteEn": [
     "Personal engineering site of Kyoronginus.",
@@ -30,7 +31,7 @@
   "worksMaxVisible": 6,
   "spotify": {
     "enabled": true,
-    "lanyardUserId": "",
+    "lanyardUserId": "980689739143327764",
     "apiUrl": "",
     "trackTitle": "Focus / Coding Playlist",
     "artist": "Spotify",
