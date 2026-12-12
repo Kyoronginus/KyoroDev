@@ -1,0 +1,83 @@
+[
+  {
+    "id": "icoris-2025-synthetic-image-detection",
+    "year": "2025",
+    "publishedDate": "September 2025",
+    "publishedDateJa": "2025年9月",
+    "publisher": "IEEE",
+    "venue": "ICORIS 2025",
+    "venueFull": "2025 7th International Conference on Cybernetics and Intelligent Systems (ICORIS)",
+    "title": "Artificial Intelligence Synthetic Image Detection Using Ensemble Convolutional Neural Network Model",
+    "role": "Author & Presenter",
+    "roleJa": "著者・発表者",
+    "summary": "Investigates synthetic and AI-generated image detection using an ensemble Convolutional Neural Network architecture to improve generalization over single-backbone classifiers.",
+    "summaryJa": "単一バックボーン分類器に対する汎化性能向上を目的として、アンサンブル畳み込みニューラルネットワーク（CNN）を用いたAI生成画像の検出手法を検証した研究。",
+    "abstract": [
+      "The rapid advancement of generative artificial intelligence—including Generative Adversarial Networks (GANs) and modern diffusion architectures—has made it straightforward to produce hyper-realistic synthetic images that pose growing risks for digital deception, misinformation, and media authenticity.",
+      "Individual classifier backbones frequently overfit to artifacts specific to a single generator and degrade when evaluated on unseen synthesis pipelines. This paper proposes an ensemble Convolutional Neural Network (CNN) detection framework that combines multiple CNN representations to capture complementary spatial and generative irregularities, improving classification robustness and cross-model generalization over single-backbone baselines."
+    ],
+    "abstractJa": [
+      "GANや最新の拡散モデルをはじめとする生成AIの急速な発展により、現実と見分けがつかないほど精巧な合成画像を容易に生成できるようになり、デジタル詐欺や誤情報、メディアの真正性に対する懸念が高まっています。",
+      "単一の分類器バックボーンは特定の生成器特有のアーティファクトに過学習しやすく、未知の生成パイプラインに対して精度が低下する傾向があります。本論文では、複数のCNN表現を統合するアンサンブルCNN検出フレームワークを提案し、相補的な空間的特徴と生成時の不整合を捉えることで、単一モデルと比較して分類の堅牢性と未知モデルへの汎化性能を向上させました。"
+    ],
+    "highlights": [
+      "Combines multiple CNN backbone representations to reduce reliance on single-generator artifact overfitting",
+      "Evaluates synthetic vs. authentic image classification stability across diverse generative synthesis patterns",
+      "Demonstrates stronger generalization performance compared with standalone single-architecture CNN classifiers"
+    ],
+    "highlightsJa": [
+      "複数のCNNバックボーン表現を組み合わせ、単一生成器のアーティファクトへの過学習を抑制",
+      "多様な生成合成パターンに対して実写画像とAI生成画像の分類安定性を評価",
+      "単一アーキテクチャのCNN分類器を上回る汎化性能を実証"
+    ],
+    "tags": [
+      "Ensemble CNN",
+      "Deep Learning",
+      "Synthetic Media Detection"
+    ],
+    "doi": "10.1109/ICORIS67789.2025.11296123",
+    "url": "https://ieeexplore.ieee.org/document/11296123",
+    "urlLabel": "READ ON IEEE XPLORE",
+    "urlLabelJa": "IEEE Xploreで論文を読む"
+  },
+  {
+    "id": "icca-2025-mangrove-agb",
+    "year": "2025",
+    "publishedDate": "December 2025",
+    "publishedDateJa": "2025年12月",
+    "publisher": "IEEE",
+    "venue": "ICCA 2025",
+    "venueFull": "2025 International Conference on Computer and Applications (ICCA)",
+    "title": "Mangrove Above-Ground Biomass Prediction Using Multisource Remote Sensing-Based Ensemble Learning Approach",
+    "role": "Co-Author",
+    "roleJa": "共著者",
+    "summary": "Combines multisource remote sensing observations with ensemble machine learning to estimate mangrove above-ground biomass and overcome single-sensor saturation limits.",
+    "summaryJa": "マルチソースのリモートセンシング観測データとアンサンブル機械学習を組み合わせ、単一センサーの飽和限界を克服しながらマングローブ地上部バイオマス（AGB）を推定する研究。",
+    "abstract": [
+      "Accurate estimation of Above-Ground Biomass (AGB) in dense coastal mangrove ecosystems is essential for carbon accounting and ecological monitoring, yet conventional models built on single-source satellite imagery suffer from spectral saturation and limited structural penetration.",
+      "This study presents an ensemble learning framework driven by multisource remote sensing observations, integrating complementary sensor features to better represent mangrove canopy density and structure. Fusing multisource inputs through ensemble regression mitigates individual model variance and improves AGB prediction accuracy relative to single-sensor pipelines."
+    ],
+    "abstractJa": [
+      "密生した沿岸マングローブ生態系における地上部バイオマス（AGB）の正確な推定は、炭素収支の算定や生態系モニタリングに不可欠ですが、単一ソースの衛星画像を用いた従来モデルではスペクトル飽和や樹冠構造の透過限界が課題となっていました。",
+      "本研究では、マルチソースのリモートセンシング観測を用いたアンサンブル学習フレームワークを提案し、異なるセンサーの相補的な特徴を統合することでマングローブの樹冠密度と立体構造をより的確に捉えました。アンサンブル回帰によるマルチソース統合により、個別モデルの分散を抑えつつ単一センサー手法より高いAGB予測精度を達成しています。"
+    ],
+    "highlights": [
+      "Integrates complementary multisource remote sensing features to address optical signal saturation in dense canopies",
+      "Applies ensemble learning to reduce single-estimator variance across heterogeneous mangrove stands",
+      "Evaluated on coastal mangrove AGB estimation (2025 IEEE ICCA proceedings, pp. 1-6)"
+    ],
+    "highlightsJa": [
+      "密生樹冠における光学信号の飽和に対処するため、複数ソースのリモートセンシング特徴量を統合",
+      "不均一なマングローブ林における単一推定器の分散を抑えるアンサンブル学習を適用",
+      "沿岸マングローブAGB推定にて有効性を評価（2025 IEEE ICCA 予稿集 pp. 1-6）"
+    ],
+    "tags": [
+      "Ensemble Learning",
+      "Remote Sensing",
+      "Biomass Estimation"
+    ],
+    "url": "https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=Mangrove+Above-Ground+Biomass+Prediction+Using+Multisource+Remote+Sensing-Based+Ensemble+Learning+Approach",
+    "urlLabel": "VIEW ON IEEE XPLORE",
+    "urlLabelJa": "IEEE Xploreで確認する"
+  }
+]

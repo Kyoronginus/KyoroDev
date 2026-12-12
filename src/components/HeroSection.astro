@@ -1,96 +1,169 @@
 ---
-// Editorial full-viewport Hero replicating the uploaded reference composition
-// in Kyororoom's dark monochrome + #37c13e aesthetic:
-// - Background static giant "Portfolio" display text
-// - Foreground interactive Three.js 3D letter models ("DEVDEV" temporary)
-// - Scattered section preview windows ("Profile ->", "Works ->", "Blog ->")
-// - Bottom-left title & GitHub link block
+// Full-viewport Hero stage in Kyorodev's dark monochrome + #37c13e aesthetic:
+// - Background giant static "Portfolio" display text
+// - Foreground interactive Three.js 3D pixel-letter models ("DEVDEV" temporary)
+// - Balanced 4-corner perimeter framing (Profile, Works, Blog windows + identity meta)
+//   leaving the entire center horizontal band unobstructed for the 3D showcase
 import { siteConfig } from '../config/site';
 ---
 
-<section class="hero-stage" data-hero-stage aria-label="Hero showcase">
-  <!-- Background giant static display text ("Portfolio") -->
-  <div class="hero-bg-word" aria-hidden="true">Portfolio</div>
+<section
+  class="hero-stage"
+  data-hero-stage
+  data-hero-word={siteConfig.heroWord}
+  aria-label="Hero showcase"
+>
+  <!-- Center Visual Stage (Backdrop word + Interactive 3D canvas) -->
+  <div class="hero-visual-layer">
+    <div class="hero-bg-word" aria-hidden="true">{siteConfig.heroBgWord}</div>
+    <canvas
+      class="hero-3d-canvas"
+      data-hero-canvas
+      aria-label={`Interactive 3D letters spelling ${siteConfig.heroWord}`}
+    ></canvas>
+  </div>
 
-  <!-- Foreground interactive Three.js 3D letters ("DEVDEV") -->
-  <canvas
-    class="hero-3d-canvas"
-    data-hero-canvas
-    aria-label="Interactive 3D letters spelling DEVDEV"
-  ></canvas>
+  <!-- Foreground HUD aligned to site content column -->
+  <div class="hero-hud">
+    <!-- Perimeter Scattered Section Windows (4-corner balanced editorial framing) -->
+    <div class="hero-scatter-group">
+      <!-- Top-Left: Profile / About -->
+      <a href="#about" class="scatter-win win-profile" aria-label="Go to About section">
+        <div class="win-bar">
+          <span class="win-title">
+            <span class="win-index">01</span>
+            <span>PROFILE</span>
+          </span>
+          <span class="win-arrow" aria-hidden="true">-&gt;</span>
+        </div>
+        <div class="win-frame win-frame-light">
+          <img
+            src="/assets/icondev.webp"
+            alt="Kyorodev character icon"
+            width="200"
+            height="160"
+            class="win-img win-img-contain"
+            loading="eager"
+          />
+        </div>
+      </a>
 
-  <!-- Scattered Window 1: Top-Left (Profile / About ->) -->
-  <a href="#about" class="scatter-win win-profile" aria-label="Go to About section">
-    <div class="win-frame win-frame-light">
-      <img
-        src="/assets/icondev.webp"
-        alt="Kyorodev character icon"
-        width="220"
-        height="140"
-        class="win-img win-img-contain"
-        loading="eager"
-      />
-    </div>
-    <span class="win-pill pill-bottom-left">Profile &rarr;</span>
-  </a>
-
-  <!-- Scattered Window 2: Mid-Right (Works ->) -->
-  <a href="#works" class="scatter-win win-works" aria-label="Go to Works section">
-    <div class="win-frame">
-      <img
-        src="/assets/projects/oekakusa-dashboard.png"
-        alt="Oekakusa project preview"
-        width="180"
-        height="135"
-        class="win-img"
-        loading="eager"
-      />
-    </div>
-    <span class="win-pill pill-bottom-right">Works &rarr;</span>
-  </a>
-
-  <!-- Scattered Window 3: Bottom-Right (Blog ->) -->
-  <a href="#blog" class="scatter-win win-blog" aria-label="Go to Blog section">
-    <div class="win-frame">
-      <img
-        src="/assets/projects/fibonacci-detection.png"
-        alt="Technical notes and blog preview"
-        width="175"
-        height="130"
-        class="win-img"
-        loading="eager"
-      />
-    </div>
-    <span class="win-pill pill-bottom-left">Blog &rarr;</span>
-  </a>
-
-  <!-- Bottom-Left Editorial Identity Block (mirrors reference bottom-left corner) -->
-  <div class="hero-corner-meta">
-    <div class="corner-title">
-      <div>{siteConfig.title}</div>
-      <div>Developer</div>
-      <div>Portfolio</div>
-    </div>
-    <p class="corner-note">
-      Personal engineering site of {siteConfig.handle}.
-      <br />
-      Creative tools, WebGL, and web builds.
-    </p>
-    <div class="corner-links">
+      <!-- Top-Right (staggered lower & slightly inward): Works -->
       <a
-        href={`https://github.com/${siteConfig.githubUsername}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="corner-link-btn"
+        href="#works"
+        class={`scatter-win win-works ${siteConfig.heroWorksHoverPreview ? 'has-hover-preview' : ''}`}
+        aria-label="Go to Works section"
       >
-        <span>GitHub</span>
-        <span aria-hidden="true">&#8599;</span>
+        <div class="win-bar">
+          <span class="win-title">
+            <span class="win-index">02</span>
+            <span>WORKS</span>
+          </span>
+          <span class="win-arrow" aria-hidden="true">-&gt;</span>
+        </div>
+        <div class="win-frame">
+          <img
+            src={siteConfig.heroWorksPreview}
+            alt="Uchinoko Kawaii works preview"
+            width="256"
+            height="160"
+            class="win-img win-img-base"
+            loading="eager"
+          />
+          {siteConfig.heroWorksHoverPreview && (
+            <img
+              src={siteConfig.heroWorksHoverPreview}
+              alt="Uchinoko Kawaii interactive showcase"
+              width="256"
+              height="160"
+              class="win-img win-img-hover"
+              loading="eager"
+            />
+          )}
+        </div>
       </a>
-      <a href="#contact" class="corner-link-btn">
-        <span>Contact</span>
-        <span aria-hidden="true">&rarr;</span>
+
+      <!-- Bottom-Right (staggered horizontally from Works): Blog -->
+      <a
+        href="#blog"
+        class={`scatter-win win-blog ${siteConfig.heroBlogHoverPreview ? 'has-hover-preview' : ''}`}
+        aria-label="Go to Blog section"
+      >
+        <div class="win-bar">
+          <span class="win-title">
+            <span class="win-index">03</span>
+            <span>BLOG</span>
+          </span>
+          <span class="win-arrow" aria-hidden="true">-&gt;</span>
+        </div>
+        <div class="win-frame">
+          <img
+            src={siteConfig.heroBlogPreview}
+            alt="Kyororoom blog preview"
+            width="232"
+            height="145"
+            class="win-img win-img-base"
+            loading="eager"
+          />
+          {siteConfig.heroBlogHoverPreview && (
+            <img
+              src={siteConfig.heroBlogHoverPreview}
+              alt="Kyororoom thumbnail preview"
+              width="232"
+              height="145"
+              class="win-img win-img-hover"
+              loading="eager"
+            />
+          )}
+        </div>
       </a>
     </div>
+
+    <!-- Bottom-Left Editorial Identity Block -->
+    <div class="hero-corner-meta">
+      <div class="corner-title">
+        <div>{siteConfig.title}</div>
+        <div>{siteConfig.heroSubtitle}</div>
+      </div>
+      <p class="corner-note" data-lang-only="en">
+        {siteConfig.heroNoteEn.map((line, i) => (
+          <>
+            {i > 0 && <br />}
+            {line}
+          </>
+        ))}
+      </p>
+      <p class="corner-note" data-lang-only="ja">
+        {siteConfig.heroNoteJa.map((line, i) => (
+          <>
+            {i > 0 && <br />}
+            {line}
+          </>
+        ))}
+      </p>
+      <div class="corner-links">
+        <a
+          href={`https://github.com/${siteConfig.githubUsername}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="corner-link-btn"
+        >
+          <span>GitHub</span>
+          <span aria-hidden="true">-&gt;</span>
+        </a>
+        <a href="#contact" class="corner-link-btn">
+          <span data-lang-only="en">Contact</span>
+          <span data-lang-only="ja">お問い合わせ</span>
+          <span aria-hidden="true">-&gt;</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Quiet Scroll Cue -->
+    <a href="#about" class="hero-scroll-cue" aria-label="Scroll to About section">
+      <span>SCROLL</span>
+      <span class="scroll-cue-arrow" aria-hidden="true">&#8595;</span>
+    </a>
   </div>
 </section>
 
@@ -99,25 +172,33 @@ import { siteConfig } from '../config/site';
     position: relative;
     width: 100%;
     height: calc(100svh - var(--navbar-height));
-    min-height: 580px;
+    min-height: 600px;
     overflow: hidden;
     user-select: none;
   }
 
-  /* Layer 1: Giant static "Portfolio" text behind the 3D models */
+  /* Full-bleed center visual stage */
+  .hero-visual-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  /* Layer 1: Giant static "Portfolio" text above/behind the 3D models */
   .hero-bg-word {
     position: absolute;
     inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding-bottom: clamp(148px, 23vh, 224px);
     font-family: 'DotGothic16', sans-serif;
     font-weight: bold;
-    font-size: clamp(4.5rem, 15.5vw, 15rem);
+    font-size: clamp(3.4rem, 11vw, 10.2rem);
     line-height: 0.95;
-    letter-spacing: 0.04em;
-    color: rgba(215, 226, 220, 0.14);
-    text-shadow: 0 0 36px rgba(55, 193, 62, 0.08);
+    letter-spacing: 0.08em;
+    color: #2e3138;
+    opacity: 1;
     pointer-events: none;
     z-index: 1;
     white-space: nowrap;
@@ -133,35 +214,104 @@ import { siteConfig } from '../config/site';
     z-index: 2;
   }
 
-  /* Layer 3: Scattered section preview windows */
+  /* Layer 3: Foreground HUD aligned to site max-width grid */
+  .hero-hud {
+    position: relative;
+    max-width: var(--content-max-width);
+    width: var(--content-width);
+    height: 100%;
+    margin: 0 auto;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .hero-scatter-group {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* Editorial dev-room window shell */
   .scatter-win {
     position: absolute;
-    z-index: 5;
-    display: block;
+    display: flex;
+    flex-direction: column;
     text-decoration: none;
     color: inherit;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    background-color: rgba(22, 22, 24, 0.92);
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: auto;
+    transition:
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.2s ease,
+      background-color 0.2s ease;
   }
 
   .scatter-win:hover {
     transform: translateY(-3px);
+    border-color: var(--accent);
+  }
+
+  .win-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 26px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--border-subtle);
+    background-color: rgba(15, 15, 16, 0.85);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .win-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-strong);
+    font-weight: 500;
+  }
+
+  .win-index {
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .win-arrow {
+    color: var(--text-muted);
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .scatter-win:hover .win-bar {
+    background-color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .scatter-win:hover .win-title,
+  .scatter-win:hover .win-index,
+  .scatter-win:hover .win-arrow {
+    color: var(--accent-contrast);
+  }
+
+  .scatter-win:hover .win-arrow {
+    transform: translateX(2px);
   }
 
   .win-frame {
+    position: relative;
     width: 100%;
-    height: 100%;
-    border: 1px solid var(--border);
-    background-color: var(--surface);
     overflow: hidden;
-    transition: border-color 0.2s ease;
+    background-color: #111114;
   }
 
   .win-frame-light {
-    background-color: #f2f2f4;
-  }
-
-  .scatter-win:hover .win-frame {
-    border-color: var(--accent);
+    background-color: #ffffff;
   }
 
   .win-img {
@@ -170,97 +320,100 @@ import { siteConfig } from '../config/site';
     object-fit: cover;
     object-position: top center;
     display: block;
-    transition: transform 0.35s ease;
+    filter: brightness(0.9) contrast(1.03);
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.25s ease,
+      opacity 0.28s ease;
+  }
+
+  .win-img-hover {
+    position: absolute;
+    inset: 0;
+    object-position: center;
+    opacity: 0;
+    pointer-events: none;
+    filter: brightness(0.96) contrast(1.02);
   }
 
   .win-img-contain {
     object-fit: contain;
     object-position: center;
-    padding: 4px;
+    padding: 8px;
+    filter: none;
   }
 
-  .scatter-win:hover .win-img {
-    transform: scale(1.04);
+  .scatter-win:hover .win-img,
+  .scatter-win:focus-visible .win-img {
+    transform: scale(1.035);
+    filter: brightness(1) contrast(1.02);
   }
 
-  /* Overlapping label badge anchored on the window corner like the reference */
-  .win-pill {
-    position: absolute;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 12px;
-    background-color: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text-strong);
-    font-size: 0.78rem;
-    font-weight: bold;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  .scatter-win.has-hover-preview:hover .win-img-base,
+  .scatter-win.has-hover-preview:focus-visible .win-img-base {
+    opacity: 0;
   }
 
-  .scatter-win:hover .win-pill {
-    background-color: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-contrast);
+  .scatter-win.has-hover-preview:hover .win-img-hover,
+  .scatter-win.has-hover-preview:focus-visible .win-img-hover {
+    opacity: 1;
+    transform: scale(1.035);
   }
 
-  .pill-bottom-left {
-    left: -10px;
-    bottom: -12px;
-  }
-
-  .pill-bottom-right {
-    right: -10px;
-    bottom: -12px;
-  }
-
-  /* Exact scattered coordinates matching the reference, pinned cleanly across full screen */
+  /* Asymmetric scattered perimeter placement — breaks corner alignment while keeping center clear */
   .win-profile {
-    top: 32px;
-    left: var(--content-padding-x);
-    width: 236px;
-    height: 142px;
+    top: clamp(48px, 10.5vh, 104px);
+    left: clamp(20px, 6vw, 112px);
+    width: clamp(152px, 12.8vw, 188px);
+  }
+
+  .win-profile .win-frame {
+    aspect-ratio: 5 / 4;
   }
 
   .win-works {
-    right: calc(var(--content-padding-x) + 12px);
-    bottom: 204px;
-    width: 184px;
-    height: 140px;
+    top: clamp(16px, 2.8vh, 34px);
+    right: clamp(96px, 14.5vw, 224px);
+    width: clamp(196px, 16.5vw, 246px);
+  }
+
+  .win-works .win-frame {
+    aspect-ratio: 16 / 10;
   }
 
   .win-blog {
-    right: var(--content-padding-x);
-    bottom: 36px;
-    width: 184px;
-    height: 140px;
+    bottom: clamp(44px, 8.5vh, 88px);
+    right: clamp(16px, 3.6vw, 64px);
+    width: clamp(184px, 15.5vw, 224px);
+  }
+
+  .win-blog .win-frame {
+    aspect-ratio: 16 / 10;
   }
 
   /* Bottom-Left Corner Meta Block */
   .hero-corner-meta {
     position: absolute;
-    left: var(--content-padding-x);
-    bottom: 36px;
-    z-index: 5;
+    left: 0;
+    bottom: clamp(20px, 4.2vh, 44px);
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-width: 270px;
+    max-width: 272px;
+    pointer-events: auto;
   }
 
   .corner-title {
-    font-size: 0.98rem;
+    font-size: 1rem;
     font-weight: bold;
     line-height: 1.35;
     color: var(--text-strong);
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
   }
 
   .corner-note {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: 0.76rem;
     line-height: 1.55;
     color: var(--text-muted);
   }
@@ -276,7 +429,7 @@ import { siteConfig } from '../config/site';
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 12px;
+    padding: 5px 12px;
     border: 1px solid var(--border);
     background-color: var(--surface);
     color: var(--text);
@@ -293,69 +446,170 @@ import { siteConfig } from '../config/site';
     color: var(--accent-contrast);
   }
 
-  @media (max-width: 900px) {
-    .win-profile {
-      width: 175px;
-      height: 112px;
-    }
-
-    .win-works,
-    .win-blog {
-      width: 144px;
-      height: 110px;
-    }
-
-    .win-works {
-      bottom: 162px;
-    }
+  /* Bottom-Center Quiet Scroll Indicator */
+  .hero-scroll-cue {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(24px, 4.5vh, 46px);
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--text-dim);
+    text-decoration: none;
+    pointer-events: auto;
+    transition: color 0.2s ease;
   }
 
-  @media (max-width: 700px) {
+  .hero-scroll-cue:hover {
+    color: var(--accent);
+  }
+
+  .scroll-cue-arrow {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+
+  .hero-scroll-cue:hover .scroll-cue-arrow {
+    transform: translateY(2px);
+  }
+
+  /* Compact desktop / short laptop screens: tighten vertical clearances */
+  @media (max-height: 700px) and (min-width: 721px) {
     .hero-stage {
-      height: auto;
-      min-height: calc(100svh - var(--navbar-height));
-      padding: 20px 2.5% 28px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 16px;
+      min-height: 540px;
     }
 
     .hero-bg-word {
-      position: relative;
-      height: 280px;
-      font-size: clamp(3.2rem, 15vw, 5.5rem);
+      font-size: clamp(3rem, 9.5vw, 7.6rem);
+      padding-bottom: clamp(118px, 21vh, 168px);
     }
 
-    .hero-3d-canvas {
-      height: 300px;
+    .win-profile {
+      top: 32px;
+      left: clamp(12px, 4.5vw, 72px);
+      width: 148px;
+    }
+
+    .win-works {
       top: 12px;
-      bottom: auto;
+      right: clamp(72px, 12vw, 180px);
+      width: 190px;
+    }
+
+    .win-blog {
+      bottom: 28px;
+      right: clamp(8px, 2.5vw, 44px);
+      width: 180px;
+    }
+
+    .hero-corner-meta {
+      bottom: 16px;
+      gap: 6px;
+    }
+
+    .hero-scroll-cue {
+      bottom: 20px;
+    }
+  }
+
+  @media (max-width: 960px) {
+    .hero-scroll-cue {
+      display: none;
+    }
+
+    .win-profile {
+      left: 8px;
+      top: 34px;
+      width: 148px;
+    }
+
+    .win-works {
+      right: 36px;
+      top: 14px;
+      width: 184px;
+    }
+
+    .win-blog {
+      right: 4px;
+      bottom: 32px;
+      width: 174px;
+    }
+  }
+
+  /* Mobile: compact stacked composition without forced full-viewport gap */
+  @media (max-width: 720px) {
+    .hero-stage {
+      height: auto;
+      min-height: 0;
+      padding: 8px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hero-visual-layer {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: clamp(190px, 30svh, 240px);
+    }
+
+    .hero-bg-word {
+      font-size: clamp(2.1rem, 11.5vw, 3.6rem);
+      padding-bottom: clamp(78px, 13svh, 104px);
+    }
+
+    .hero-hud {
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      pointer-events: auto;
+    }
+
+    .hero-scatter-group {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      pointer-events: auto;
     }
 
     .scatter-win {
-      position: relative;
+      position: static;
       top: auto;
       right: auto;
       bottom: auto;
       left: auto;
       width: 100%;
-      height: 116px;
     }
 
-    .pill-bottom-left,
-    .pill-bottom-right {
-      left: 8px;
-      right: auto;
-      bottom: 8px;
+    .win-bar {
+      height: 24px;
+      padding: 0 6px;
+      font-size: 0.62rem;
+    }
+
+    .win-index {
+      display: none;
+    }
+
+    .win-profile .win-frame,
+    .win-works .win-frame,
+    .win-blog .win-frame {
+      aspect-ratio: 4 / 3;
     }
 
     .hero-corner-meta {
-      position: relative;
+      position: static;
       left: auto;
       bottom: auto;
       max-width: 100%;
-      order: 4;
     }
   }
 </style>
@@ -364,19 +618,38 @@ import { siteConfig } from '../config/site';
   import { mountHeroLetters } from '../scripts/heroLetters';
 
   let cleanup: (() => void) | null = null;
+  let mountedStage: HTMLElement | null = null;
 
-  function initHero() {
+  function teardownHero() {
     cleanup?.();
     cleanup = null;
+    mountedStage = null;
+  }
+
+  function initHero() {
     const stage = document.querySelector<HTMLElement>('[data-hero-stage]');
-    if (stage) {
-      cleanup = mountHeroLetters(stage);
+    if (!stage) {
+      teardownHero();
+      return;
     }
+
+    // Already mounted on this exact stage node — skip duplicate WebGL teardown/setup
+    if (stage === mountedStage && cleanup) return;
+
+    teardownHero();
+    cleanup = mountHeroLetters(stage);
+    mountedStage = cleanup ? stage : null;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHero, { once: true });
+  } else {
+    initHero();
   }
 
   document.addEventListener('astro:page-load', initHero);
-  document.addEventListener('astro:before-swap', () => {
-    cleanup?.();
-    cleanup = null;
+  document.addEventListener('astro:before-swap', teardownHero);
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) initHero();
   });
 </script>

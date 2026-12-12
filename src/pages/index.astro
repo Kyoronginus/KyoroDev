@@ -19,16 +19,16 @@ const posts = await getUnifiedPosts();
     <!-- ABOUT -->
     <HeroAbout />
 
-    <!-- WORKS (7 projects with shared-element animated detail pages) -->
+    <!-- WORKS (max 6 on home + /works archive + /works/[slug] detail pages) -->
     <WorkSection />
 
-    <!-- PUBLICATIONS (2 IEEE papers, author name omitted) -->
+    <!-- PUBLICATIONS (IEEE papers + /publications archive + /publications/[slug] abstract pages) -->
     <PublicationsSection />
 
-    <!-- BLOG (Local Markdown + Multi-Source RSS/Atom + /editor in dev) -->
+    <!-- BLOG (Local Markdown + Multi-Source RSS/Atom) -->
     <WritingSection posts={posts} />
 
-    <!-- CONTACTS (Minimal: email, social links, icondev visitor counter) -->
+    <!-- CONTACTS (Minimal: email, social links, text visitor counter) -->
     <ContactSection />
 
     <footer class="footer">

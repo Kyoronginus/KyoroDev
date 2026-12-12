@@ -31,6 +31,19 @@
 html {
   background-color: var(--bg);
   scroll-behavior: smooth;
+  font-synthesis-weight: none;
+}
+
+html[data-inertia-scroll='on'] {
+  scroll-behavior: auto !important;
+}
+
+html[data-lang='ja'] [data-lang-only='en'] {
+  display: none !important;
+}
+
+html:not([data-lang='ja']) [data-lang-only='ja'] {
+  display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -55,6 +68,10 @@ body {
   color: var(--text);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+html[data-lang='ja'] body {
+  line-height: 1.65;
 }
 
 main {
@@ -221,6 +238,85 @@ a {
   border-color: var(--accent);
 }
 
+/* Unified filter tabs and bottom "VIEW ALL" text chrome */
+.section-filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.section-filter-btn {
+  padding: 5px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.section-filter-btn:hover:not(:disabled) {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+.section-filter-btn.active {
+  background-color: var(--text-strong);
+  color: var(--bg);
+  border-color: var(--text-strong);
+}
+
+.section-filter-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.filter-count {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.section-bottom {
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.section-hint {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+
+.view-more {
+  margin-left: auto;
+  text-align: right;
+}
+
+.view-more a {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  transition: color 0.2s ease;
+}
+
+.view-more a:hover {
+  color: var(--accent);
+}
+
 /* BANNER ROW (exact Kyororoom MediaBanner strip) */
 .banner-container {
   display: flex;
@@ -268,6 +364,16 @@ a {
 
   .nav-links a {
     font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-links {
+    gap: 8px;
+  }
+
+  .nav-links a {
+    font-size: 0.72rem;
   }
 }
 

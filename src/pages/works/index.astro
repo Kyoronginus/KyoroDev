@@ -1,0 +1,582 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { projects, projectCategories } from '../../data/projects';
+
+const countForCategory = (cat: string) =>
+  cat === 'all' ? projects.length : projects.filter((p) => p.category === cat).length;
+
+const webCount = countForCategory('web');
+const appCount = countForCategory('app');
+const gameCount = countForCategory('game');
+---
+
+<Layout
+  title="WORKS - KYORODEV"
+  description="Complete catalog of engineering projects, tools, WebGL experiments, and apps."
+>
+  <main class="archive-main" data-works-archive>
+    <div class="archive-topbar">
+      <a href="/#works" class="badge-btn">
+        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ戻る</span>
+      </a>
+    </div>
+
+    <header class="archive-header">
+      <div class="archive-title-row">
+        <h1>WORKS</h1>
+        <span class="archive-counts">
+          {projects.length} TOTAL · {webCount} WEB · {appCount} APP · {gameCount} GAME
+        </span>
+      </div>
+      <p class="archive-desc" data-lang-only="en">
+        All engineering projects, creative tooling, mobile apps, games, and WebGL builds.
+      </p>
+      <p class="archive-desc" data-lang-only="ja">
+        個人開発ツール、モバイルアプリ、ゲーム、WebGL実装などすべての制作プロジェクト一覧。
+      </p>
+    </header>
+
+    <div class="archive-controls">
+      <div class="section-filter-bar" role="tablist" aria-label="Works category filter">
+        {projectCategories.map((cat) => {
+          const count = countForCategory(cat.id);
+          return (
+            <button
+              type="button"
+              class={`section-filter-btn ${cat.id === 'all' ? 'active' : ''}`}
+              data-archive-filter={cat.id}
+              role="tab"
+              aria-selected={cat.id === 'all' ? 'true' : 'false'}
+              disabled={count === 0}
+            >
+              {cat.label} <span class="filter-count">({count})</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <label class="archive-search-wrap" aria-label="Search works">
+        <input
+          type="search"
+          id="works-archive-search"
+          class="archive-search-input"
+          placeholder="Search title, category, or stack..."
+          data-placeholder-en="Search title, category, or stack..."
+          data-placeholder-ja="タイトル・カテゴリ・技術で検索..."
+        />
+      </label>
+    </div>
+
+    <div class="works-list">
+      {projects.map((work) => {
+        const isDual = work.previewMode === 'dual' && work.gallery && work.gallery.length > 0;
+        const searchText = [
+          work.title,
+          work.categoryLabel,
+          work.year,
+          work.summary,
+          work.summaryJa || '',
+          ...work.description,
+          ...work.stack,
+        ]
+          .join(' ')
+          .toLowerCase();
+
+        return (
+          <article
+            class="work-row"
+            style={`--row-accent: ${work.accentColor};`}
+            data-category={work.category}
+            data-search-text={searchText}
+          >
+            <div class="work-col-title">
+              <a
+                href={`/works/${work.id}`}
+                class="work-row-title"
+                transition:name={`project-title-${work.id}`}
+              >
+                {work.title}
+              </a>
+              <span class="work-row-meta">
+                {work.categoryLabel.toUpperCase()} · {work.year}
+              </span>
+            </div>
+
+            <div class="work-col-body">
+              <p class="work-row-desc" data-lang-only="en">{work.description[0]}</p>
+              <p class="work-row-desc" data-lang-only="ja">
+                {work.descriptionJa?.[0] || work.description[0]}
+              </p>
+
+              <div class="work-row-foot">
+                <span class="work-row-stack">
+                  Stack — {work.stack.join(' · ')}
+                </span>
+              </div>
+            </div>
+
+            <div class="work-col-media">
+              <a
+                href={`/works/${work.id}`}
+                class={`work-preview-link ${
+                  work.previewMode === 'contain-light' ? 'is-light-frame' : ''
+                } ${isDual ? 'is-dual-frame' : ''}`}
+                transition:name={`project-cover-${work.id}`}
+                aria-label={`View ${work.title} details`}
+              >
+                {isDual ? (
+                  <div class="dual-preview-grid">
+                    <img
+                      src={work.cover}
+                      alt={work.coverAlt}
+                      loading="lazy"
+                      decoding="async"
+                      class="dual-thumb"
+                    />
+                    <img
+                      src={work.gallery![0].src}
+                      alt={work.gallery![0].alt}
+                      loading="lazy"
+                      decoding="async"
+                      class="dual-thumb"
+                    />
+                  </div>
+                ) : (
+                  <img
+                    src={work.cover}
+                    alt={work.coverAlt}
+                    width="640"
+                    height="400"
+                    loading="lazy"
+                    decoding="async"
+                    class={`work-preview-img ${
+                      work.previewMode === 'contain-light'
+                        ? 'is-contain'
+                        : work.previewMode === 'focus-mid'
+                          ? 'is-focus-mid'
+                          : ''
+                    }`}
+                  />
+                )}
+              </a>
+
+              <a href={`/works/${work.id}`} class="work-detail-link">
+                <span data-lang-only="en">DETAILS</span>
+                <span data-lang-only="ja">詳細を見る</span>
+                <span class="detail-arrow" aria-hidden="true">-&gt;</span>
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <div class="archive-empty is-hidden" id="works-archive-empty">
+      <span data-lang-only="en">No projects match the current filter.</span>
+      <span data-lang-only="ja">条件に一致するプロジェクトがありません。</span>
+    </div>
+
+    <footer class="footer">
+      <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  .archive-main {
+    max-width: var(--content-max-width);
+    width: var(--content-width);
+    margin: 24px auto 60px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .archive-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .archive-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .archive-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .archive-title-row h1 {
+    margin: 0;
+  }
+
+  .archive-counts {
+    font-family: 'IBM Plex Mono', 'DotGothic16', ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .archive-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .archive-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .archive-controls .section-filter-bar {
+    margin-bottom: 0;
+  }
+
+  .archive-search-wrap {
+    flex: 1;
+    max-width: 320px;
+    min-width: 200px;
+  }
+
+  .archive-search-input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 0.84rem;
+  }
+
+  .archive-search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .works-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border);
+  }
+
+  .work-row {
+    display: grid;
+    grid-template-columns: minmax(170px, 0.78fr) minmax(0, 1.35fr) clamp(260px, 29vw, 370px);
+    gap: 28px;
+    padding: 26px 8px;
+    border-bottom: 1px solid var(--border-subtle);
+    align-items: stretch;
+    transition: background-color 0.2s ease;
+  }
+
+  .work-row:hover {
+    background-color: rgba(255, 255, 255, 0.02);
+  }
+
+  .work-col-title {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .work-row-title {
+    font-size: 1.18rem;
+    font-weight: bold;
+    line-height: 1.3;
+    color: var(--text-strong);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .work-row:hover .work-row-title {
+    color: var(--accent);
+  }
+
+  .work-row-meta {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .work-col-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .work-row-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.72;
+    color: var(--text-muted);
+    max-width: 52ch;
+  }
+
+  .work-row-foot {
+    margin-top: auto;
+    width: 100%;
+    padding-top: 10px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .work-row-stack {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    letter-spacing: 0.02em;
+  }
+
+  .work-col-media {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-self: center;
+    width: 100%;
+  }
+
+  .work-detail-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-end;
+    padding: 2px 0;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .work-detail-link:hover,
+  .work-row:hover .work-detail-link {
+    color: var(--accent);
+  }
+
+  .work-detail-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .detail-arrow {
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .work-detail-link:hover .detail-arrow,
+  .work-row:hover .detail-arrow {
+    transform: translateX(4px);
+  }
+
+  .work-preview-link {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--border);
+    background-color: #111114;
+    overflow: hidden;
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .work-preview-link.is-light-frame {
+    background-color: #ffffff;
+  }
+
+  .work-row:hover .work-preview-link {
+    border-color: var(--row-accent, var(--accent));
+    transform: translateY(-2px);
+  }
+
+  .work-preview-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+
+  .work-preview-img.is-contain {
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .work-preview-img.is-focus-mid {
+    object-fit: cover;
+    object-position: 50% 42%;
+  }
+
+  .work-row:hover .work-preview-img {
+    transform: scale(1.03);
+  }
+
+  .dual-preview-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+    background-color: #111114;
+  }
+
+  .dual-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+
+  .work-row:hover .dual-thumb {
+    transform: scale(1.03);
+  }
+
+  .archive-empty {
+    padding: 36px;
+    text-align: center;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    background: var(--surface);
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  @media (max-width: 960px) {
+    .work-row {
+      grid-template-columns: minmax(0, 1fr) 260px;
+      gap: 16px 20px;
+    }
+
+    .work-col-title {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .work-col-body {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .work-col-media {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .archive-search-wrap {
+      max-width: none;
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .work-row {
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 20px 2px;
+    }
+
+    .work-col-title,
+    .work-col-body,
+    .work-col-media {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    .work-col-media {
+      order: -1;
+    }
+  }
+</style>
+
+<script>
+  function initWorksArchive() {
+    const root = document.querySelector<HTMLElement>('[data-works-archive]');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const filterBtns = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('[data-archive-filter]')
+    );
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('.work-row'));
+    const searchInput = document.getElementById('works-archive-search') as HTMLInputElement | null;
+    const emptyEl = document.getElementById('works-archive-empty');
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCat = params.get('category');
+    let activeCategory =
+      initialCat === 'web' || initialCat === 'app' || initialCat === 'game' ? initialCat : 'all';
+
+    const applyFilters = () => {
+      const query = (searchInput?.value || '').trim().toLowerCase();
+
+      filterBtns.forEach((btn) => {
+        const isActive = (btn.dataset.archiveFilter || 'all') === activeCategory;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+      });
+
+      let visibleCount = 0;
+      rows.forEach((row) => {
+        const catOk = activeCategory === 'all' || row.dataset.category === activeCategory;
+        const textOk = !query || (row.dataset.searchText || '').includes(query);
+        const show = catOk && textOk;
+        row.classList.toggle('is-hidden', !show);
+        if (show) visibleCount++;
+      });
+
+      emptyEl?.classList.toggle('is-hidden', visibleCount > 0);
+    };
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.archiveFilter || 'all';
+        applyFilters();
+
+        const nextUrl = new URL(window.location.href);
+        if (activeCategory === 'all') {
+          nextUrl.searchParams.delete('category');
+        } else {
+          nextUrl.searchParams.set('category', activeCategory);
+        }
+        window.history.replaceState({}, '', nextUrl.toString());
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilters);
+    applyFilters();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWorksArchive, { once: true });
+  } else {
+    initWorksArchive();
+  }
+  document.addEventListener('astro:page-load', initWorksArchive);
+</script>

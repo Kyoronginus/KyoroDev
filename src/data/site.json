@@ -1,0 +1,96 @@
+{
+  "title": "KYORODEV",
+  "handle": "Kyoronginus",
+  "jpName": "きょろ",
+  "domain": "dev.kyoronginus.com",
+  "artistSiteUrl": "https://www.kyoronginus.com",
+  "description": "Kyoronginus' dev website.",
+  "emailUser": "kyoronginus",
+  "emailDomain": "gmail.com",
+  "githubUsername": "Kyoronginus",
+  "xUrl": "https://x.com/kyoro_ina",
+  "zennProfileUrl": "https://zenn.dev/",
+  "statusLabel": "BUILDING",
+  "statusActivity": "dev.kyoronginus.com",
+  "heroBgWord": "Portfolio",
+  "heroWord": "DEVDEV",
+  "heroSubtitle": "Developer Portfolio",
+  "heroNoteEn": [
+    "Personal engineering site of Kyoronginus.",
+    "Creative tools, WebGL, and web builds."
+  ],
+  "heroNoteJa": [
+    "Kyoronginus（きょろ）の開発用個人サイト。",
+    "クリエイティブツール、WebGL、Web制作の記録。"
+  ],
+  "heroWorksPreview": "/assets/banners/uchinoko.webp",
+  "heroWorksHoverPreview": "",
+  "heroBlogPreview": "/assets/projects/kyororoom.png",
+  "heroBlogHoverPreview": "",
+  "worksMaxVisible": 6,
+  "spotify": {
+    "enabled": true,
+    "lanyardUserId": "",
+    "apiUrl": "",
+    "trackTitle": "Focus / Coding Playlist",
+    "artist": "Spotify",
+    "album": "Late night builds",
+    "coverUrl": "",
+    "trackUrl": "https://open.spotify.com/",
+    "statusEn": "ON REPEAT",
+    "statusJa": "よく聴く曲"
+  },
+  "profileMottoEn": [
+    "50% Artist, 50% CS.",
+    "Dev room."
+  ],
+  "profileMottoJa": [
+    "絵描き50%、情報系50%。",
+    "開発部屋。"
+  ],
+  "aboutIntroEn": [
+    "Hi, I'm Kyoronginus (きょろ). This is my dev personal website — the engineering counterpart to kyoronginus.com.",
+    "I build tools, web experiments, and creative software when I feel like it — mostly where illustration workflows meet coding, shaders, and desktop apps. Quick notes:"
+  ],
+  "aboutIntroJa": [
+    "こんにちは、Kyoronginus（きょろ）です。ここはイラスト制作の個人サイト kyoronginus.com の対になる開発・技術用の個人サイトです。",
+    "イラスト制作のワークフローとプログラミング・シェーダー・デスクトップアプリが交差する領域を中心に、気の向くままにツールやWeb実験作を作っています。自己紹介メモ："
+  ],
+  "aboutFactsEn": [
+    "Japanese-Indonesian. Born in Japan, currently living in Indonesia.",
+    "Japanese is my native language, and I also speak Indonesian and English.",
+    "Everyone calls me Kyoro, and you can call me the same.",
+    "Night owl — most code and side projects happen late at night.",
+    "Mainly writing TypeScript, Rust (Tauri / Axum), Astro, and Three.js / WebGL."
+  ],
+  "aboutFactsJa": [
+    "日本とインドネシアのミックス。日本生まれ、現在はインドネシア在住。",
+    "母語は日本語で、インドネシア語と英語も話せます。",
+    "普段は「きょろ」と呼ばれています。気軽にそう呼んでください。",
+    "夜型なので、コードや個人制作のほとんどは深夜に進めています。",
+    "主な使用技術は TypeScript、Rust（Tauri / Axum）、Astro、Three.js / WebGL。"
+  ],
+  "externalFeeds": [
+    {
+      "id": "zenn",
+      "label": "Zenn",
+      "shortTag": "ZN",
+      "feedUrl": null,
+      "profileUrl": "https://zenn.dev/"
+    },
+    {
+      "id": "github",
+      "label": "GitHub",
+      "shortTag": "GH",
+      "feedUrl": null,
+      "profileUrl": "https://github.com/Kyoronginus"
+    },
+    {
+      "id": "note",
+      "label": "Note",
+      "shortTag": "NT",
+      "feedUrl": null,
+      "profileUrl": "https://note.com/"
+    }
+  ]
+}

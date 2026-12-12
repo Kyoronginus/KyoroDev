@@ -1,43 +1,73 @@
 ---
 import { publications } from '../data/publications';
+
+interface Props {
+  maxVisible?: number;
+}
+
+const { maxVisible = 6 } = Astro.props;
+const visiblePublications = publications.slice(0, maxVisible);
 ---
 
 <section id="publications">
   <h1>PUBLICATIONS</h1>
 
   <div class="pub-list">
-    {publications.map((pub) => (
+    {visiblePublications.map((pub) => (
       <article class="pub-card widget">
         <div class="pub-top">
           <div class="pub-badges">
             <span class="pub-badge pub-badge-ieee">{pub.publisher}</span>
             <span class="pub-badge">{pub.venue}</span>
-            <span class="pub-role">{pub.role}</span>
+            <span class="pub-role" data-lang-only="en">{pub.role}</span>
+            <span class="pub-role" data-lang-only="ja">{pub.roleJa || pub.role}</span>
           </div>
           <span class="pub-year">{pub.year}</span>
         </div>
 
         <h3 class="pub-title">
-          {pub.url ? (
-            <a href={pub.url} target="_blank" rel="noopener noreferrer">
-              {pub.title} ↗
-            </a>
-          ) : (
-            pub.title
-          )}
+          <a href={`/publications/${pub.id}`} transition:name={`pub-title-${pub.id}`}>
+            {pub.title}
+          </a>
         </h3>
 
         <div class="pub-venue-full">{pub.venueFull}</div>
 
-        <p class="pub-summary">{pub.summary}</p>
+        <p class="pub-summary" data-lang-only="en">{pub.summary}</p>
+        <p class="pub-summary" data-lang-only="ja">{pub.summaryJa || pub.summary}</p>
 
         <div class="pub-tags">
           {pub.tags.map((tag) => (
             <span class="pub-tag">{tag}</span>
           ))}
         </div>
+
+        <div class="pub-card-footer">
+          <a href={`/publications/${pub.id}`} class="pub-detail-link">
+            <span data-lang-only="en">READ ABSTRACT</span>
+            <span data-lang-only="ja">要旨を読む</span>
+            <span class="pub-detail-arrow" aria-hidden="true">-&gt;</span>
+          </a>
+        </div>
       </article>
     ))}
+  </div>
+
+  <div class="section-bottom">
+    <span class="section-hint">
+      <span data-lang-only="en">
+        Showing {visiblePublications.length} of {publications.length} publications
+      </span>
+      <span data-lang-only="ja">
+        全{publications.length}件の論文中 {visiblePublications.length}件を表示
+      </span>
+    </span>
+    <div class="view-more">
+      <a href="/publications">
+        <span data-lang-only="en">VIEW ALL PUBLICATIONS -&gt;</span>
+        <span data-lang-only="ja">すべての論文を見る -&gt;</span>
+      </a>
+    </div>
   </div>
 </section>
 
@@ -151,6 +181,44 @@ import { publications } from '../data/publications';
     border: 1px solid var(--border-subtle);
     background: var(--bg);
     color: var(--text-dim);
+  }
+
+  .pub-card-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 2px;
+  }
+
+  .pub-detail-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    font-size: 0.78rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .pub-detail-link:hover,
+  .pub-card:hover .pub-detail-link {
+    color: var(--accent);
+  }
+
+  .pub-detail-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .pub-detail-arrow {
+    transition: transform 0.2s ease;
+  }
+
+  .pub-detail-link:hover .pub-detail-arrow,
+  .pub-card:hover .pub-detail-arrow {
+    transform: translateX(4px);
   }
 
   @media (max-width: 860px) {

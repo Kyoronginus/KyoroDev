@@ -14,10 +14,17 @@ const fullEmail = `${siteConfig.emailUser}@${siteConfig.emailDomain}`;
   <div class="contact-email-box widget">
     <div class="email-info">
       <span class="email-label">EMAIL</span>
-      <span class="email-address">{obfuscatedEmail} <span class="email-note">(replace ☆ with @)</span></span>
+      <span class="email-address">
+        {obfuscatedEmail}{' '}
+        <span class="email-note" data-lang-only="en">(replace ☆ with @)</span>
+        <span class="email-note" data-lang-only="ja">（☆を@に置き換えてください）</span>
+      </span>
     </div>
     <div class="email-actions">
-      <a href={`mailto:${fullEmail}`} class="badge-btn">SEND EMAIL</a>
+      <a href={`mailto:${fullEmail}`} class="badge-btn">
+        <span data-lang-only="en">SEND EMAIL</span>
+        <span data-lang-only="ja">メールを送る</span>
+      </a>
       <button type="button" class="badge-btn" id="copy-email-btn" data-email={fullEmail}>
         COPY
       </button>
@@ -34,21 +41,18 @@ const fullEmail = `${siteConfig.emailUser}@${siteConfig.emailDomain}`;
       rel="noopener noreferrer"
       class="badge-btn"
     >
-      Artist site (kyoronginus.com) -&gt;
+      <span data-lang-only="en">Artist site (kyoronginus.com) -&gt;</span>
+      <span data-lang-only="ja">イラストサイト (kyoronginus.com) -&gt;</span>
     </a>
   </div>
 
   <div class="counter-wrapper">
     <div class="visitor-counter widget">
-      <img
-        src="/assets/icondev.webp"
-        alt="Kyorodev icon"
-        class="counter-icon-art"
-        width="36"
-        height="36"
-      />
       <div class="counter-content">
-        <div class="counter-label">Visits</div>
+        <div class="counter-label">
+          <span data-lang-only="en">Visits</span>
+          <span data-lang-only="ja">訪問数</span>
+        </div>
         <div class="counter-display" id="visitor-counter-display">000142</div>
       </div>
     </div>
@@ -132,25 +136,13 @@ const fullEmail = `${siteConfig.emailUser}@${siteConfig.emailDomain}`;
     display: flex;
   }
 
-  /* Exact Kyororoom VisitorCounter.css dark port */
   .visitor-counter {
     display: inline-flex;
     flex-direction: row;
     align-items: center;
-    gap: 10px;
-    padding: 6px 12px;
+    padding: 8px 14px;
     background: var(--surface);
     border: 1px solid var(--border);
-  }
-
-  .counter-icon-art {
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
-    background-color: #f2f2f4;
-    border: 1px solid var(--border-subtle);
-    padding: 2px;
-    flex-shrink: 0;
   }
 
   .counter-content {
@@ -179,21 +171,47 @@ const fullEmail = `${siteConfig.emailUser}@${siteConfig.emailDomain}`;
 </style>
 
 <script>
+  import { getLang } from '../scripts/lang';
+
+  let copyResetTimer = 0;
+  let contactLangBound = false;
+
+  const syncCopyButtonLabel = (copied = false) => {
+    const copyBtn = document.getElementById('copy-email-btn') as HTMLButtonElement | null;
+    if (!copyBtn) return;
+    if (copied) {
+      copyBtn.textContent = getLang() === 'ja' ? 'コピー済' : 'COPIED';
+    } else {
+      copyBtn.textContent = getLang() === 'ja' ? 'コピー' : 'COPY';
+    }
+  };
+
   function initContact() {
     const copyBtn = document.getElementById('copy-email-btn') as HTMLButtonElement | null;
-    if (copyBtn && !copyBtn.dataset.bound) {
-      copyBtn.dataset.bound = '1';
-      copyBtn.addEventListener('click', async () => {
-        const email = copyBtn.dataset.email || '';
-        try {
-          await navigator.clipboard.writeText(email);
-          copyBtn.textContent = 'COPIED';
-          setTimeout(() => {
-            copyBtn.textContent = 'COPY';
-          }, 1600);
-        } catch {
-          // Ignore
-        }
+    if (copyBtn) {
+      syncCopyButtonLabel(false);
+      if (!copyBtn.dataset.bound) {
+        copyBtn.dataset.bound = '1';
+        copyBtn.addEventListener('click', async () => {
+          const email = copyBtn.dataset.email || '';
+          try {
+            await navigator.clipboard.writeText(email);
+            syncCopyButtonLabel(true);
+            window.clearTimeout(copyResetTimer);
+            copyResetTimer = window.setTimeout(() => {
+              syncCopyButtonLabel(false);
+            }, 1600);
+          } catch {
+            // Ignore
+          }
+        });
+      }
+    }
+
+    if (!contactLangBound) {
+      contactLangBound = true;
+      window.addEventListener('kyorodev:lang-change', () => {
+        syncCopyButtonLabel(false);
       });
     }
 
@@ -215,5 +233,10 @@ const fullEmail = `${siteConfig.emailUser}@${siteConfig.emailDomain}`;
     }
   }
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initContact, { once: true });
+  } else {
+    initContact();
+  }
   document.addEventListener('astro:page-load', initContact);
 </script>

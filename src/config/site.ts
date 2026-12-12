@@ -1,3 +1,5 @@
+import siteData from '../data/site.json';
+
 export interface ExternalFeedSource {
   id: 'zenn' | 'note' | 'github' | 'qiita';
   label: string;
@@ -6,46 +8,51 @@ export interface ExternalFeedSource {
   profileUrl: string;
 }
 
-export const siteConfig = {
-  title: 'KYORODEV',
-  handle: 'Kyoronginus',
-  jpName: 'きょろ',
-  domain: 'dev.kyoronginus.com',
-  artistSiteUrl: 'https://www.kyoronginus.com',
-  description: "Kyoronginus' dev website.",
-  emailUser: 'kyoronginus',
-  emailDomain: 'gmail.com',
-  githubUsername: 'Kyoronginus',
-  statusLabel: 'BUILDING',
-  announcements: [
-    'Welcome to dev.kyoronginus.com — dev room & technical log.',
-    'Artist site & illustrations live at kyoronginus.com.',
-  ],
-  /**
-   * Configure RSS 2.0 / Atom feeds here to pull external blog posts alongside
-   * local Markdown files in src/content/blog/.
-   */
-  externalFeeds: [
-    {
-      id: 'zenn',
-      label: 'Zenn',
-      shortTag: 'ZN',
-      feedUrl: null, // e.g. 'https://zenn.dev/<username>/feed'
-      profileUrl: 'https://zenn.dev/',
-    },
-    {
-      id: 'github',
-      label: 'GitHub',
-      shortTag: 'GH',
-      feedUrl: null, // e.g. 'https://github.com/Kyoronginus/oekakusa/releases.atom'
-      profileUrl: 'https://github.com/Kyoronginus',
-    },
-    {
-      id: 'note',
-      label: 'Note',
-      shortTag: 'NT',
-      feedUrl: null, // e.g. 'https://note.com/<username>/rss'
-      profileUrl: 'https://note.com/',
-    },
-  ] as ExternalFeedSource[],
-};
+export interface SpotifyConfig {
+  enabled: boolean;
+  lanyardUserId: string;
+  apiUrl: string;
+  trackTitle: string;
+  artist: string;
+  album: string;
+  coverUrl: string;
+  trackUrl: string;
+  statusEn: string;
+  statusJa: string;
+}
+
+export interface SiteConfig {
+  title: string;
+  handle: string;
+  jpName: string;
+  domain: string;
+  artistSiteUrl: string;
+  description: string;
+  emailUser: string;
+  emailDomain: string;
+  githubUsername: string;
+  xUrl: string;
+  zennProfileUrl: string;
+  statusLabel: string;
+  statusActivity: string;
+  heroBgWord: string;
+  heroWord: string;
+  heroSubtitle: string;
+  heroNoteEn: string[];
+  heroNoteJa: string[];
+  heroWorksPreview: string;
+  heroWorksHoverPreview: string;
+  heroBlogPreview: string;
+  heroBlogHoverPreview: string;
+  worksMaxVisible: number;
+  spotify: SpotifyConfig;
+  profileMottoEn: string[];
+  profileMottoJa: string[];
+  aboutIntroEn: string[];
+  aboutIntroJa: string[];
+  aboutFactsEn: string[];
+  aboutFactsJa: string[];
+  externalFeeds: ExternalFeedSource[];
+}
+
+export const siteConfig: SiteConfig = siteData as SiteConfig;

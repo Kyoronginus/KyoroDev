@@ -8,6 +8,9 @@ export interface UnifiedPost {
   slug?: string;
   title: string;
   date: string; // YYYY-MM-DD
+  summary?: string;
+  tags?: string[];
+  readTime?: string;
   source: PostSource;
   sourceLabel: string;
   shortTag: string;
@@ -146,11 +149,14 @@ export async function getUnifiedPosts(): Promise<UnifiedPost[]> {
     slug: entry.id,
     title: entry.data.title,
     date: entry.data.date,
+    summary: entry.data.summary,
+    tags: entry.data.tags,
+    readTime: entry.data.readTime,
     source: 'local',
     sourceLabel: SOURCE_META.local.label,
     shortTag: SOURCE_META.local.shortTag,
     url: `/blog/${entry.id}`,
-    thumbnail: null,
+    thumbnail: entry.data.cover || null,
     isExternal: false,
   }));
 

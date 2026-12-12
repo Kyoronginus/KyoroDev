@@ -1,0 +1,477 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { publications } from '../../data/publications';
+
+const venues = Array.from(new Set(publications.map((p) => p.venue)));
+const venueTabs = [
+  { id: 'all', label: 'ALL', count: publications.length },
+  ...venues.map((venue) => ({
+    id: venue,
+    label: venue,
+    count: publications.filter((p) => p.venue === venue).length,
+  })),
+];
+---
+
+<Layout
+  title="PUBLICATIONS - KYORODEV"
+  description="Published research papers, abstracts, and IEEE Xplore links."
+>
+  <main class="archive-main" data-pub-archive>
+    <div class="archive-topbar">
+      <a href="/#publications" class="badge-btn">
+        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ戻る</span>
+      </a>
+    </div>
+
+    <header class="archive-header">
+      <div class="archive-title-row">
+        <h1>PUBLICATIONS</h1>
+        <span class="archive-counts">
+          {publications.length} TOTAL · IEEE
+        </span>
+      </div>
+      <p class="archive-desc" data-lang-only="en">
+        Published conference papers with full abstracts, key contributions, and IEEE Xplore links.
+      </p>
+      <p class="archive-desc" data-lang-only="ja">
+        採択論文の要旨・主な貢献・IEEE Xploreリンクをまとめたアーカイブ。
+      </p>
+    </header>
+
+    <div class="archive-controls">
+      <div class="section-filter-bar" role="tablist" aria-label="Publications filter">
+        {venueTabs.map((tab) => (
+          <button
+            type="button"
+            class={`section-filter-btn ${tab.id === 'all' ? 'active' : ''}`}
+            data-archive-filter={tab.id}
+            role="tab"
+            aria-selected={tab.id === 'all' ? 'true' : 'false'}
+          >
+            {tab.label} <span class="filter-count">({tab.count})</span>
+          </button>
+        ))}
+      </div>
+
+      <label class="archive-search-wrap" aria-label="Search publications">
+        <input
+          type="search"
+          id="pub-archive-search"
+          class="archive-search-input"
+          placeholder="Search title, venue, or keyword..."
+          data-placeholder-en="Search title, venue, or keyword..."
+          data-placeholder-ja="タイトル・学会・キーワードで検索..."
+        />
+      </label>
+    </div>
+
+    <div class="pub-archive-list">
+      {publications.map((pub) => {
+        const searchText = [
+          pub.title,
+          pub.venue,
+          pub.venueFull,
+          pub.publisher,
+          pub.summary,
+          ...pub.tags,
+          ...pub.abstract,
+        ]
+          .join(' ')
+          .toLowerCase();
+
+        return (
+          <article class="pub-card widget" data-venue={pub.venue} data-search-text={searchText}>
+            <div class="pub-top">
+              <div class="pub-badges">
+                <span class="pub-badge pub-badge-ieee">{pub.publisher}</span>
+                <span class="pub-badge">{pub.venue}</span>
+                <span class="pub-role" data-lang-only="en">{pub.role}</span>
+                <span class="pub-role" data-lang-only="ja">{pub.roleJa || pub.role}</span>
+              </div>
+              <span class="pub-year" data-lang-only="en">{pub.publishedDate}</span>
+              <span class="pub-year" data-lang-only="ja">{pub.publishedDateJa || pub.publishedDate}</span>
+            </div>
+
+            <h2 class="pub-title">
+              <a href={`/publications/${pub.id}`} transition:name={`pub-title-${pub.id}`}>
+                {pub.title}
+              </a>
+            </h2>
+
+            <div class="pub-venue-row">
+              <span class="pub-venue-full">{pub.venueFull}</span>
+              {pub.doi && <span class="pub-doi">DOI: {pub.doi}</span>}
+            </div>
+
+            <p class="pub-summary" data-lang-only="en">{pub.summary}</p>
+            <p class="pub-summary" data-lang-only="ja">{pub.summaryJa || pub.summary}</p>
+
+            <div class="pub-bottom-row">
+              <div class="pub-tags">
+                {pub.tags.map((tag) => (
+                  <span class="pub-tag">{tag}</span>
+                ))}
+              </div>
+
+              <div class="pub-links">
+                <a
+                  href={pub.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="pub-ext-link"
+                >
+                  IEEE XPLORE -&gt;
+                </a>
+                <a href={`/publications/${pub.id}`} class="pub-detail-link">
+                  <span data-lang-only="en">READ ABSTRACT</span>
+                  <span data-lang-only="ja">要旨を読む</span>
+                  <span class="pub-detail-arrow" aria-hidden="true">-&gt;</span>
+                </a>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <div class="archive-empty is-hidden" id="pub-archive-empty">
+      <span data-lang-only="en">No publications match the current filter.</span>
+      <span data-lang-only="ja">条件に一致する論文がありません。</span>
+    </div>
+
+    <footer class="footer">
+      <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  .archive-main {
+    max-width: var(--content-max-width);
+    width: var(--content-width);
+    margin: 24px auto 60px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .archive-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .archive-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .archive-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .archive-title-row h1 {
+    margin: 0;
+  }
+
+  .archive-counts {
+    font-family: 'IBM Plex Mono', 'DotGothic16', ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .archive-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .archive-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .archive-controls .section-filter-bar {
+    margin-bottom: 0;
+  }
+
+  .archive-search-wrap {
+    flex: 1;
+    max-width: 320px;
+    min-width: 200px;
+  }
+
+  .archive-search-input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 0.84rem;
+  }
+
+  .archive-search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .pub-archive-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .pub-card {
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .pub-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .pub-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pub-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pub-badge {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .pub-badge-ieee {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .pub-role {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+  }
+
+  .pub-year {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pub-title {
+    margin: 2px 0 0 0;
+    font-size: 1.18rem;
+    line-height: 1.4;
+    color: var(--text-strong);
+    text-transform: none;
+  }
+
+  .pub-title a {
+    text-decoration: none;
+  }
+
+  .pub-title a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .pub-venue-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  .pub-venue-full {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+  }
+
+  .pub-doi {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.76rem;
+    color: var(--text-dim);
+  }
+
+  .pub-summary {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.68;
+    color: var(--text-muted);
+    max-width: 82ch;
+  }
+
+  .pub-bottom-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .pub-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pub-tag {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg);
+    color: var(--text-dim);
+  }
+
+  .pub-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+  }
+
+  .pub-ext-link,
+  .pub-detail-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .pub-ext-link:hover,
+  .pub-detail-link:hover,
+  .pub-card:hover .pub-detail-link {
+    color: var(--accent);
+  }
+
+  .pub-ext-link:hover,
+  .pub-detail-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .pub-detail-arrow {
+    transition: transform 0.2s ease;
+  }
+
+  .pub-detail-link:hover .pub-detail-arrow,
+  .pub-card:hover .pub-detail-arrow {
+    transform: translateX(4px);
+  }
+
+  .archive-empty {
+    padding: 36px;
+    text-align: center;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    background: var(--surface);
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  @media (max-width: 720px) {
+    .archive-search-wrap {
+      max-width: none;
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  function initPubArchive() {
+    const root = document.querySelector<HTMLElement>('[data-pub-archive]');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const filterBtns = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('[data-archive-filter]')
+    );
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('.pub-card'));
+    const searchInput = document.getElementById('pub-archive-search') as HTMLInputElement | null;
+    const emptyEl = document.getElementById('pub-archive-empty');
+
+    let activeVenue = 'all';
+
+    const applyFilters = () => {
+      const query = (searchInput?.value || '').trim().toLowerCase();
+
+      filterBtns.forEach((btn) => {
+        const isActive = (btn.dataset.archiveFilter || 'all') === activeVenue;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+      });
+
+      let visibleCount = 0;
+      cards.forEach((card) => {
+        const venueOk = activeVenue === 'all' || card.dataset.venue === activeVenue;
+        const textOk = !query || (card.dataset.searchText || '').includes(query);
+        const show = venueOk && textOk;
+        card.classList.toggle('is-hidden', !show);
+        if (show) visibleCount++;
+      });
+
+      emptyEl?.classList.toggle('is-hidden', visibleCount > 0);
+    };
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeVenue = btn.dataset.archiveFilter || 'all';
+        applyFilters();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilters);
+    applyFilters();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPubArchive, { once: true });
+  } else {
+    initPubArchive();
+  }
+  document.addEventListener('astro:page-load', initPubArchive);
+</script>

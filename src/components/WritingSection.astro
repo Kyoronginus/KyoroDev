@@ -1,45 +1,41 @@
 ---
-// Direct dark-mode port of Kyororoom/src/components/blog/PatreonBlog.tsx + PatreonBlog.css
-// Extended to merge local Markdown posts (src/content/blog/) + external RSS/Atom feeds.
-import type { UnifiedPost, PostSource } from '../lib/feed';
+// Homepage Blog section: shows up to 6 posts with ALL / LOCAL / EXTERNAL filters
+// and links to /blog for the full archive.
+import type { UnifiedPost } from '../lib/feed';
 
 interface Props {
   posts: UnifiedPost[];
+  maxVisible?: number;
 }
 
-const { posts } = Astro.props;
-const isDev = import.meta.env.DEV;
+const { posts, maxVisible = 6 } = Astro.props;
 
-const sourceTabs: { id: 'all' | PostSource; label: string }[] = [
+type BlogCategory = 'all' | 'local' | 'external';
+
+const categoryTabs: { id: BlogCategory; label: string }[] = [
   { id: 'all', label: 'ALL' },
   { id: 'local', label: 'LOCAL' },
-  { id: 'zenn', label: 'ZENN' },
-  { id: 'github', label: 'GITHUB' },
-  { id: 'note', label: 'NOTE' },
+  { id: 'external', label: 'EXTERNAL' },
 ];
 
-const countFor = (id: string) =>
-  id === 'all' ? posts.length : posts.filter((p) => p.source === id).length;
+const countFor = (id: BlogCategory) => {
+  if (id === 'all') return posts.length;
+  if (id === 'local') return posts.filter((p) => !p.isExternal).length;
+  return posts.filter((p) => p.isExternal).length;
+};
 ---
 
-<section id="blog">
-  <div class="blog-heading-row">
-    <h1>BLOG</h1>
-    {isDev && (
-      <a href="/editor" class="badge-btn editor-entry-btn">
-        + WRITE / EDIT BLOG
-      </a>
-    )}
-  </div>
+<section id="blog" data-blog-section data-max-visible={String(maxVisible)}>
+  <h1>BLOG</h1>
 
-  <!-- Multi-source filter strip in Kyororoom's exact button style -->
-  <div class="blog-filter-bar" role="tablist" aria-label="Blog source filter">
-    {sourceTabs.map((tab) => {
+  <!-- Simplified 3-category filter bar: ALL / LOCAL / EXTERNAL -->
+  <div class="section-filter-bar" role="tablist" aria-label="Blog category filter">
+    {categoryTabs.map((tab) => {
       const count = countFor(tab.id);
       return (
         <button
           type="button"
-          class={`blog-filter-btn ${tab.id === 'all' ? 'active' : ''}`}
+          class={`section-filter-btn ${tab.id === 'all' ? 'active' : ''}`}
           data-blog-filter={tab.id}
           role="tab"
           aria-selected={tab.id === 'all' ? 'true' : 'false'}
@@ -51,15 +47,15 @@ const countFor = (id: string) =>
     })}
   </div>
 
-  <!-- Exact Kyororoom PatreonBlog row layout -->
+  <!-- Capped to max 6 visible items per selected category on the homepage -->
   <div class="blog-list">
-    {posts.map((post) => (
+    {posts.map((post, index) => (
       <a
         href={post.url}
         target={post.isExternal ? '_blank' : undefined}
         rel={post.isExternal ? 'noopener noreferrer' : undefined}
-        class="blog-item"
-        data-source={post.source}
+        class={`blog-item ${index >= maxVisible ? 'is-hidden' : ''}`}
+        data-blog-scope={post.isExternal ? 'external' : 'local'}
       >
         <span class="blog-date">{post.date.replaceAll('-', '.')}</span>
 
@@ -75,13 +71,13 @@ const countFor = (id: string) =>
               decoding="async"
             />
           ) : (
-            <div class={`blog-thumb-placeholder ${post.source === 'local' ? 'is-local' : ''}`}>
+            <div class={`blog-thumb-placeholder ${!post.isExternal ? 'is-local' : ''}`}>
               <span class="blog-thumb-icon">{post.shortTag}</span>
             </div>
           )}
         </div>
 
-        <span class={`blog-source-tag ${post.source === 'local' ? 'is-local' : ''}`}>
+        <span class={`blog-source-tag ${!post.isExternal ? 'is-local' : ''}`}>
           {post.sourceLabel}
         </span>
 
@@ -92,20 +88,19 @@ const countFor = (id: string) =>
           {post.title}
         </span>
 
-        <span class="blog-arrow">{post.isExternal ? '↗' : '->'}</span>
+        <span class="blog-arrow">-&gt;</span>
       </a>
     ))}
   </div>
 
-  <div class="blog-bottom">
-    <span class="blog-hint">
-      {isDev
-        ? 'Local Markdown posts editable at /editor · External RSS/Atom feeds in src/config/site.ts'
-        : 'Local Markdown posts + external RSS/Atom feeds'}
+  <div class="section-bottom">
+    <span class="section-hint" data-blog-showing-hint>
+      Showing {Math.min(posts.length, maxVisible)} of {posts.length} posts
     </span>
     <div class="view-more">
-      <a href="https://github.com/Kyoronginus" target="_blank" rel="noopener noreferrer">
-        VIEW MORE
+      <a href="/blog">
+        <span data-lang-only="en">VIEW ALL POSTS -&gt;</span>
+        <span data-lang-only="ja">すべての記事を見る -&gt;</span>
       </a>
     </div>
   </div>
@@ -114,64 +109,6 @@ const countFor = (id: string) =>
 <style>
   #blog {
     margin-bottom: 56px;
-  }
-
-  .blog-heading-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .editor-entry-btn {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .blog-filter-bar {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-  }
-
-  .blog-filter-btn {
-    padding: 5px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    font-family: inherit;
-    font-size: 0.8rem;
-    font-weight: bold;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    color: var(--text);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  }
-
-  .blog-filter-btn:hover:not(:disabled) {
-    background-color: var(--accent);
-    color: var(--accent-contrast);
-    border-color: var(--accent);
-  }
-
-  .blog-filter-btn.active {
-    background-color: var(--text-strong);
-    color: var(--bg);
-    border-color: var(--text-strong);
-  }
-
-  .blog-filter-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .filter-count {
-    font-size: 0.72rem;
-    opacity: 0.8;
   }
 
   .blog-list {
@@ -252,7 +189,7 @@ const countFor = (id: string) =>
   }
 
   .blog-source-tag {
-    width: 60px;
+    width: 66px;
     flex-shrink: 0;
     text-align: center;
     font-size: 0.72rem;
@@ -295,38 +232,6 @@ const countFor = (id: string) =>
     color: var(--accent);
   }
 
-  .blog-bottom {
-    margin-top: 15px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .blog-hint {
-    font-size: 0.78rem;
-    color: var(--text-dim);
-  }
-
-  .view-more {
-    margin-left: auto;
-    text-align: right;
-  }
-
-  .view-more a {
-    color: var(--text);
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 0.9rem;
-    letter-spacing: 0.05em;
-    transition: color 0.2s ease;
-  }
-
-  .view-more a:hover {
-    color: var(--accent);
-  }
-
   @media (max-width: 768px) {
     .blog-item {
       gap: 10px;
@@ -350,28 +255,94 @@ const countFor = (id: string) =>
 </style>
 
 <script>
+  import { getLang } from '../scripts/lang';
+
+  let activeRefreshHint: (() => void) | null = null;
+  let langListenerBound = false;
+
   function initBlogFilters() {
+    const section = document.querySelector<HTMLElement>('[data-blog-section]');
+    if (!section || section.dataset.bound === '1') return;
+    section.dataset.bound = '1';
+
+    const maxVisible = Number(section.dataset.maxVisible || '6');
     const filterBtns = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('[data-blog-filter]')
+      section.querySelectorAll<HTMLButtonElement>('[data-blog-filter]')
     );
-    const blogItems = Array.from(document.querySelectorAll<HTMLElement>('.blog-item'));
+    const blogItems = Array.from(section.querySelectorAll<HTMLElement>('.blog-item'));
+    const hintEl = section.querySelector<HTMLElement>('[data-blog-showing-hint]');
     if (!filterBtns.length) return;
+
+    let currentSelected = 'all';
+    let lastMatchedTotal = 0;
+    let lastShownCount = 0;
+
+    const updateHint = () => {
+      if (!hintEl) return;
+      if (getLang() === 'ja') {
+        const catLabel =
+          currentSelected === 'local'
+            ? 'ローカル記事'
+            : currentSelected === 'external'
+              ? '外部記事'
+              : '記事';
+        hintEl.textContent = `全${lastMatchedTotal}件の${catLabel}中 ${lastShownCount}件を表示`;
+      } else {
+        hintEl.textContent = `Showing ${lastShownCount} of ${lastMatchedTotal} ${
+          currentSelected === 'all' ? '' : `${currentSelected} `
+        }posts`;
+      }
+    };
+
+    const applyFilter = (selected: string) => {
+      currentSelected = selected;
+      filterBtns.forEach((b) => {
+        const active = (b.dataset.blogFilter || 'all') === selected;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+
+      let matchedTotal = 0;
+      let shownCount = 0;
+
+      blogItems.forEach((item) => {
+        const match = selected === 'all' || item.dataset.blogScope === selected;
+        if (match) {
+          matchedTotal++;
+          const withinLimit = shownCount < maxVisible;
+          item.classList.toggle('is-hidden', !withinLimit);
+          if (withinLimit) shownCount++;
+        } else {
+          item.classList.add('is-hidden');
+        }
+      });
+
+      lastMatchedTotal = matchedTotal;
+      lastShownCount = shownCount;
+      updateHint();
+    };
 
     filterBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const selected = btn.dataset.blogFilter || 'all';
-        filterBtns.forEach((b) => {
-          const active = (b.dataset.blogFilter || 'all') === selected;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-        blogItems.forEach((item) => {
-          const match = selected === 'all' || item.dataset.source === selected;
-          item.classList.toggle('is-hidden', !match);
-        });
+        applyFilter(btn.dataset.blogFilter || 'all');
       });
     });
+
+    activeRefreshHint = updateHint;
+    if (!langListenerBound) {
+      langListenerBound = true;
+      window.addEventListener('kyorodev:lang-change', () => {
+        activeRefreshHint?.();
+      });
+    }
+
+    applyFilter('all');
   }
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBlogFilters, { once: true });
+  } else {
+    initBlogFilters();
+  }
   document.addEventListener('astro:page-load', initBlogFilters);
 </script>

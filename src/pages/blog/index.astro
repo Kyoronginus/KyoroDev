@@ -1,0 +1,522 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getUnifiedPosts } from '../../lib/feed';
+
+const posts = await getUnifiedPosts();
+
+type BlogCategory = 'all' | 'local' | 'external';
+
+const localCount = posts.filter((p) => !p.isExternal).length;
+const externalCount = posts.filter((p) => p.isExternal).length;
+
+const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
+  { id: 'all', label: 'ALL', count: posts.length },
+  { id: 'local', label: 'LOCAL', count: localCount },
+  { id: 'external', label: 'EXTERNAL', count: externalCount },
+];
+---
+
+<Layout title="BLOG - KYORODEV" description="All local technical notes and external articles.">
+  <main class="archive-main" data-blog-archive>
+    <div class="archive-topbar">
+      <a href="/#blog" class="badge-btn">
+        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ戻る</span>
+      </a>
+    </div>
+
+    <header class="archive-header">
+      <div class="archive-title-row">
+        <h1>BLOG</h1>
+        <span class="archive-counts">
+          {posts.length} TOTAL · {localCount} LOCAL · {externalCount} EXTERNAL
+        </span>
+      </div>
+      <p class="archive-desc" data-lang-only="en">
+        All local technical notes and external writing across Zenn, GitHub, and Note.
+      </p>
+      <p class="archive-desc" data-lang-only="ja">
+        ローカルの技術メモと、Zenn・GitHub・Noteなどの外部記事をまとめたアーカイブ。
+      </p>
+    </header>
+
+    <div class="archive-controls">
+      <div class="blog-filter-bar" role="tablist" aria-label="Blog category filter">
+        {categoryTabs.map((tab) => (
+          <button
+            type="button"
+            class={`blog-filter-btn ${tab.id === 'all' ? 'active' : ''}`}
+            data-archive-filter={tab.id}
+            role="tab"
+            aria-selected={tab.id === 'all' ? 'true' : 'false'}
+            disabled={tab.count === 0}
+          >
+            {tab.label} <span class="filter-count">({tab.count})</span>
+          </button>
+        ))}
+      </div>
+
+      <label class="archive-search-wrap" aria-label="Search blog posts">
+        <input
+          type="search"
+          id="blog-archive-search"
+          class="archive-search-input"
+          placeholder="Search title, tag, or platform..."
+          data-placeholder-en="Search title, tag, or platform..."
+          data-placeholder-ja="タイトル・タグ・媒体で検索..."
+        />
+      </label>
+    </div>
+
+    <div class="archive-list">
+      {posts.map((post) => {
+        const searchText = [
+          post.title,
+          post.summary || '',
+          ...(post.tags || []),
+          post.sourceLabel,
+          post.isExternal ? 'external' : 'local',
+        ]
+          .join(' ')
+          .toLowerCase();
+
+        return (
+          <a
+            href={post.url}
+            target={post.isExternal ? '_blank' : undefined}
+            rel={post.isExternal ? 'noopener noreferrer' : undefined}
+            class="archive-item"
+            data-blog-scope={post.isExternal ? 'external' : 'local'}
+            data-search-text={searchText}
+          >
+            <div class="archive-thumb">
+              {post.thumbnail ? (
+                <img
+                  src={post.thumbnail}
+                  alt=""
+                  class="archive-thumb-img"
+                  width="96"
+                  height="66"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <div class={`archive-thumb-placeholder ${!post.isExternal ? 'is-local' : ''}`}>
+                  <span class="archive-thumb-icon">{post.shortTag}</span>
+                </div>
+              )}
+            </div>
+
+            <div class="archive-body">
+              <div class="archive-meta-row">
+                <span class="archive-date">{post.date.replaceAll('-', '.')}</span>
+                <span class={`archive-source-tag ${!post.isExternal ? 'is-local' : ''}`}>
+                  {post.sourceLabel}
+                </span>
+                {post.readTime && <span class="archive-readtime">{post.readTime}</span>}
+              </div>
+
+              <div
+                class="archive-item-title"
+                transition:name={post.slug ? `blog-title-${post.slug}` : undefined}
+              >
+                {post.title}
+              </div>
+
+              {post.summary && <p class="archive-summary">{post.summary}</p>}
+
+              {post.tags && post.tags.length > 0 && (
+                <div class="archive-tags">
+                  {post.tags.map((tag) => (
+                    <span class="archive-tag">{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <span class="archive-arrow" aria-hidden="true">-&gt;</span>
+          </a>
+        );
+      })}
+    </div>
+
+    <div class="archive-empty is-hidden" id="blog-archive-empty">
+      <span data-lang-only="en">No posts match the current filter.</span>
+      <span data-lang-only="ja">条件に一致する記事がありません。</span>
+    </div>
+
+    <footer class="footer">
+      <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  .archive-main {
+    max-width: var(--content-max-width);
+    width: var(--content-width);
+    margin: 24px auto 60px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .archive-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .archive-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .archive-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .archive-title-row h1 {
+    margin: 0;
+  }
+
+  .archive-counts {
+    font-family: 'IBM Plex Mono', 'DotGothic16', ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .archive-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .archive-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .blog-filter-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .blog-filter-btn {
+    padding: 5px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .blog-filter-btn:hover:not(:disabled) {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  .blog-filter-btn.active {
+    background-color: var(--text-strong);
+    color: var(--bg);
+    border-color: var(--text-strong);
+  }
+
+  .blog-filter-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .filter-count {
+    font-size: 0.72rem;
+    opacity: 0.8;
+  }
+
+  .archive-search-wrap {
+    flex: 1;
+    max-width: 320px;
+    min-width: 200px;
+  }
+
+  .archive-search-input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 0.84rem;
+  }
+
+  .archive-search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .archive-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .archive-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 18px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    text-decoration: none;
+    color: var(--text);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .archive-item:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  .archive-item.is-hidden {
+    display: none;
+  }
+
+  .archive-thumb {
+    width: 96px;
+    height: 66px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .archive-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .archive-thumb-placeholder {
+    width: 100%;
+    height: 100%;
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .archive-thumb-placeholder.is-local {
+    background: rgba(55, 193, 62, 0.12);
+  }
+
+  .archive-thumb-icon {
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+
+  .archive-thumb-placeholder.is-local .archive-thumb-icon {
+    color: var(--accent);
+  }
+
+  .archive-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .archive-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .archive-date {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .archive-source-tag {
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    background: var(--surface);
+  }
+
+  .archive-source-tag.is-local {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .archive-readtime {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+  }
+
+  .archive-item-title {
+    font-size: 1.08rem;
+    font-weight: bold;
+    line-height: 1.38;
+    color: var(--text-strong);
+  }
+
+  .archive-item:hover .archive-item-title {
+    text-decoration: underline;
+  }
+
+  .archive-summary {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+    max-width: 82ch;
+  }
+
+  .archive-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .archive-tag {
+    font-size: 0.72rem;
+    padding: 1px 7px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface);
+    color: var(--text-dim);
+  }
+
+  .archive-arrow {
+    flex-shrink: 0;
+    align-self: center;
+    font-weight: bold;
+    color: var(--text);
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .archive-item:hover .archive-arrow {
+    transform: translateX(4px);
+    color: var(--accent);
+  }
+
+  .archive-empty {
+    padding: 36px;
+    text-align: center;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    background: var(--surface);
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  @media (max-width: 720px) {
+    .archive-search-wrap {
+      max-width: none;
+      width: 100%;
+    }
+
+    .archive-item {
+      gap: 12px;
+      padding: 14px 4px;
+    }
+
+    .archive-thumb {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  function initBlogArchive() {
+    const root = document.querySelector<HTMLElement>('[data-blog-archive]');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const filterBtns = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('[data-archive-filter]')
+    );
+    const items = Array.from(root.querySelectorAll<HTMLElement>('.archive-item'));
+    const searchInput = document.getElementById('blog-archive-search') as HTMLInputElement | null;
+    const emptyEl = document.getElementById('blog-archive-empty');
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCat = params.get('category');
+    let activeCategory =
+      initialCat === 'local' || initialCat === 'external' ? initialCat : 'all';
+
+    const applyFilters = () => {
+      const query = (searchInput?.value || '').trim().toLowerCase();
+
+      filterBtns.forEach((btn) => {
+        const isActive = (btn.dataset.archiveFilter || 'all') === activeCategory;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+      });
+
+      let visibleCount = 0;
+      items.forEach((item) => {
+        const scopeOk =
+          activeCategory === 'all' || item.dataset.blogScope === activeCategory;
+        const textOk =
+          !query || (item.dataset.searchText || '').includes(query);
+        const show = scopeOk && textOk;
+        item.classList.toggle('is-hidden', !show);
+        if (show) visibleCount++;
+      });
+
+      emptyEl?.classList.toggle('is-hidden', visibleCount > 0);
+    };
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.archiveFilter || 'all';
+        applyFilters();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilters);
+    applyFilters();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBlogArchive, { once: true });
+  } else {
+    initBlogArchive();
+  }
+  document.addEventListener('astro:page-load', initBlogArchive);
+</script>

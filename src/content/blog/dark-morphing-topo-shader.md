@@ -23,3 +23,6 @@ float line = 1.0 - step(edge, fract(n_scaled));
 ## Dark mode calibration
 
 Inverting `#fafafa` / `#f2f2f2` straight to pure black and bright white makes the background fight foreground text. Keeping the dark ground at `#0f0f10` and contour lines at `#1b1b1e` preserves the same subtle visual texture while keeping text and sharp `1px` borders readable.
+
+
+test

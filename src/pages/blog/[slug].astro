@@ -18,18 +18,14 @@ export async function getStaticPaths() {
 
 const { post, prevPost, nextPost } = Astro.props;
 const { Content } = await render(post);
-const isDev = import.meta.env.DEV;
 ---
 
 <Layout title={`${post.data.title} - KYORODEV`} description={post.data.summary}>
   <main class="post-main">
     <div class="post-topbar">
-      <a href="/#blog" class="badge-btn">&larr; BACK TO BLOG</a>
-      {isDev && (
-        <a href={`/editor?slug=${post.id}`} class="badge-btn edit-post-btn">
-          EDIT POST
-        </a>
-      )}
+      <a href="/blog" class="badge-btn">
+        &larr; <span data-lang-only="en">ALL POSTS</span><span data-lang-only="ja">記事一覧へ戻る</span>
+      </a>
     </div>
 
     <!-- Header bar echoing the Blog row format (date | source | readTime) -->
@@ -53,6 +49,12 @@ const isDev = import.meta.env.DEV;
         )}
       </header>
 
+      {post.data.cover && (
+        <figure class="post-cover">
+          <img src={post.data.cover} alt={post.data.title} loading="eager" decoding="async" />
+        </figure>
+      )}
+
       <hr class="post-divider" />
 
       <div class="post-content">
@@ -64,7 +66,9 @@ const isDev = import.meta.env.DEV;
     <nav class="post-pagination post-reveal" aria-label="Blog pagination">
       {prevPost ? (
         <a href={`/blog/${prevPost.id}`} class="post-nav-card">
-          <span class="post-nav-dir">&larr; NEWER POST</span>
+          <span class="post-nav-dir">
+            &larr; <span data-lang-only="en">NEWER POST</span><span data-lang-only="ja">新しい記事</span>
+          </span>
           <span class="post-nav-title">{prevPost.data.title}</span>
           <span class="post-nav-date">{prevPost.data.date.replaceAll('-', '.')}</span>
         </a>
@@ -74,7 +78,9 @@ const isDev = import.meta.env.DEV;
 
       {nextPost ? (
         <a href={`/blog/${nextPost.id}`} class="post-nav-card post-nav-next">
-          <span class="post-nav-dir">OLDER POST &rarr;</span>
+          <span class="post-nav-dir">
+            <span data-lang-only="en">OLDER POST</span><span data-lang-only="ja">古い記事</span> &rarr;
+          </span>
           <span class="post-nav-title">{nextPost.data.title}</span>
           <span class="post-nav-date">{nextPost.data.date.replaceAll('-', '.')}</span>
         </a>
@@ -126,11 +132,6 @@ const isDev = import.meta.env.DEV;
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-  }
-
-  .edit-post-btn {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .post-panel {
@@ -205,6 +206,20 @@ const isDev = import.meta.env.DEV;
     margin: 22px 0;
   }
 
+  .post-cover {
+    margin: 20px 0 0 0;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .post-cover img {
+    display: block;
+    width: 100%;
+    max-height: 460px;
+    object-fit: cover;
+  }
+
   .post-content {
     font-size: 0.98rem;
     line-height: 1.8;
@@ -266,6 +281,32 @@ const isDev = import.meta.env.DEV;
     background: transparent;
     font-size: 0.85rem;
     line-height: 1.6;
+  }
+
+  .post-content :global(img),
+  .post-content :global(video) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 16px 0;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .post-content :global(audio) {
+    display: block;
+    width: 100%;
+    margin: 16px 0;
+  }
+
+  .post-content :global(figure) {
+    margin: 18px 0;
+  }
+
+  .post-content :global(figcaption) {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--text-dim);
   }
 
   .post-pagination {

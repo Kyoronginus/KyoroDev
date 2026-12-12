@@ -21,7 +21,9 @@ const { project, prevProject, nextProject } = Astro.props;
 <Layout title={`${project.title} - KYORODEV`} description={project.summary}>
   <main class="detail-main">
     <div class="detail-back">
-      <a href="/#works" class="badge-btn">&larr; BACK TO WORKS</a>
+      <a href="/works" class="badge-btn">
+        &larr; <span data-lang-only="en">ALL WORKS</span><span data-lang-only="ja">制作一覧へ戻る</span>
+      </a>
     </div>
 
     <div
@@ -48,21 +50,33 @@ const { project, prevProject, nextProject } = Astro.props;
         </span>
       </div>
 
-      <p class="project-lead">{project.summary}</p>
+      <p class="project-lead" data-lang-only="en">{project.summary}</p>
+      <p class="project-lead" data-lang-only="ja">{project.summaryJa || project.summary}</p>
 
       <hr class="details-divider" />
 
-      <div class="project-description-content">
+      <div class="project-description-content" data-lang-only="en">
         {project.description.map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+      <div class="project-description-content" data-lang-only="ja">
+        {(project.descriptionJa || project.description).map((paragraph) => (
           <p>{paragraph}</p>
         ))}
       </div>
 
       {project.highlights.length > 0 && (
         <div class="project-highlights">
-          <h2 class="sub-label">KEY DETAILS</h2>
-          <ul>
+          <h2 class="sub-label" data-lang-only="en">KEY DETAILS</h2>
+          <h2 class="sub-label" data-lang-only="ja">主な実装・ポイント</h2>
+          <ul data-lang-only="en">
             {project.highlights.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+          <ul data-lang-only="ja">
+            {(project.highlightsJa || project.highlights).map((item) => (
               <li>{item}</li>
             ))}
           </ul>
@@ -70,7 +84,8 @@ const { project, prevProject, nextProject } = Astro.props;
       )}
 
       <div class="stack-section">
-        <h2 class="sub-label">TECH STACK</h2>
+        <h2 class="sub-label" data-lang-only="en">TECH STACK</h2>
+        <h2 class="sub-label" data-lang-only="ja">使用技術</h2>
         <div class="stack-tags">
           {project.stack.map((tech) => (
             <span class="stack-tag">{tech}</span>
@@ -82,12 +97,14 @@ const { project, prevProject, nextProject } = Astro.props;
         <div class="project-links">
           {project.liveUrl && (
             <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" class="badge-btn">
-              OPEN LIVE SITE -&gt;
+              <span data-lang-only="en">OPEN LIVE SITE -&gt;</span>
+              <span data-lang-only="ja">公開サイトを開く -&gt;</span>
             </a>
           )}
           {project.repoUrl && (
             <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" class="badge-btn">
-              GITHUB REPO -&gt;
+              <span data-lang-only="en">GITHUB REPO -&gt;</span>
+              <span data-lang-only="ja">GitHubリポジトリ -&gt;</span>
             </a>
           )}
         </div>
@@ -96,7 +113,8 @@ const { project, prevProject, nextProject } = Astro.props;
 
     {project.gallery && project.gallery.length > 0 && (
       <section class="project-gallery detail-reveal">
-        <h2 class="sub-label">ADDITIONAL SCREENS</h2>
+        <h2 class="sub-label" data-lang-only="en">ADDITIONAL SCREENS</h2>
+        <h2 class="sub-label" data-lang-only="ja">その他の画面</h2>
         <div class="gallery-grid">
           {project.gallery.map((shot) => (
             <div class="gallery-frame">
@@ -110,7 +128,9 @@ const { project, prevProject, nextProject } = Astro.props;
     <nav class="project-pagination detail-reveal" aria-label="Works pagination">
       {prevProject ? (
         <a href={`/works/${prevProject.id}`} class="pagination-btn">
-          <span class="pagination-sub">&larr; PREVIOUS WORK</span>
+          <span class="pagination-sub">
+            &larr; <span data-lang-only="en">PREVIOUS WORK</span><span data-lang-only="ja">前の制作物</span>
+          </span>
           <span class="pagination-title">{prevProject.title}</span>
           <div class="pagination-thumb-wrapper">
             <img
@@ -127,7 +147,9 @@ const { project, prevProject, nextProject } = Astro.props;
 
       {nextProject ? (
         <a href={`/works/${nextProject.id}`} class="pagination-btn pagination-next">
-          <span class="pagination-sub">NEXT WORK &rarr;</span>
+          <span class="pagination-sub">
+            <span data-lang-only="en">NEXT WORK</span><span data-lang-only="ja">次の制作物</span> &rarr;
+          </span>
           <span class="pagination-title">{nextProject.title}</span>
           <div class="pagination-thumb-wrapper">
             <img
@@ -182,6 +204,10 @@ const { project, prevProject, nextProject } = Astro.props;
 
   .detail-back {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
   }
 
   .project-view-container {

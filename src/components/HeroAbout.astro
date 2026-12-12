@@ -2,6 +2,22 @@
 // Direct dark-mode port of Kyororoom/src/components/about/AboutSection.astro
 import SocialLinks from './SocialLinks.astro';
 import { siteConfig } from '../config/site';
+
+const sp = siteConfig.spotify;
+
+function toSpotifyEmbedUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (!parsed.hostname.includes('open.spotify.com')) return null;
+    const match = parsed.pathname.match(/\/(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/);
+    if (!match) return null;
+    return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&theme=0`;
+  } catch {
+    return null;
+  }
+}
+
+const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
 ---
 
 <section id="about" class="about-section">
@@ -12,9 +28,15 @@ import { siteConfig } from '../config/site';
     <aside class="about-left">
       <div class="profile-row">
         <div class="profile-icon" role="img" aria-label="Kyoronginus avatar"></div>
-        <div class="profile-motto">
-          <div><span>50% Artist, 50% CS.</span></div>
-          <div><span>Dev room.</span></div>
+        <div class="profile-motto" data-lang-only="en">
+          {siteConfig.profileMottoEn.map((line) => (
+            <div><span>{line}</span></div>
+          ))}
+        </div>
+        <div class="profile-motto" data-lang-only="ja">
+          {siteConfig.profileMottoJa.map((line) => (
+            <div><span>{line}</span></div>
+          ))}
         </div>
       </div>
 
@@ -24,14 +46,156 @@ import { siteConfig } from '../config/site';
         rel="noopener noreferrer"
         class="badge-btn sidebar-main-btn"
       >
-        ARTIST SITE: KYORONGINUS.COM
+        <span data-lang-only="en">ARTIST SITE: KYORONGINUS.COM</span>
+        <span data-lang-only="ja">イラストサイト: KYORONGINUS.COM</span>
       </a>
 
       <div class="about-social-badges">
         <SocialLinks />
       </div>
 
-      <!-- GitHub Latest Commit Widget (exact Kyororoom GitHubWidget port) -->
+      {sp?.enabled && (
+        <div
+          class="spotify-module widget"
+          data-spotify-widget
+          data-lanyard-id={sp.lanyardUserId || ''}
+          data-api-url={sp.apiUrl || ''}
+          data-fallback-title={sp.trackTitle || 'Focus / Coding Playlist'}
+          data-fallback-artist={sp.artist || 'Spotify'}
+          data-fallback-album={sp.album || ''}
+          data-fallback-cover={sp.coverUrl || ''}
+          data-fallback-url={sp.trackUrl || 'https://open.spotify.com/'}
+          data-status-en={sp.statusEn || 'ON REPEAT'}
+          data-status-ja={sp.statusJa || 'よく聴く曲'}
+        >
+          <div class="sp-head">
+            <div class="sp-head-left">
+              <svg
+                class="sp-brand-icon"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z" />
+              </svg>
+              <span class="sp-label">SPOTIFY</span>
+              <span class="sp-eq" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+              </span>
+            </div>
+
+            <div class="sp-head-actions">
+              {spotifyEmbedUrl && (
+                <button
+                  type="button"
+                  class="sp-action-btn"
+                  id="sp-embed-toggle"
+                  aria-expanded="false"
+                  data-embed-url={spotifyEmbedUrl}
+                  title="Toggle embedded player"
+                >
+                  <span data-lang-only="en">PLAY</span>
+                  <span data-lang-only="ja">再生</span>
+                </button>
+              )}
+              <a
+                href={sp.trackUrl || 'https://open.spotify.com/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="sp-action-btn"
+                id="sp-open-link"
+                title="Open on Spotify"
+              >
+                -&gt;
+              </a>
+            </div>
+          </div>
+
+          <div class="sp-status-row">
+            <span class="sp-status-pill" id="sp-status-pill">
+              <span data-lang-only="en">{sp.statusEn || 'ON REPEAT'}</span>
+              <span data-lang-only="ja">{sp.statusJa || 'よく聴く曲'}</span>
+            </span>
+          </div>
+
+          <div class="sp-body">
+            <a
+              href={sp.trackUrl || 'https://open.spotify.com/'}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="sp-cover-wrap"
+              id="sp-cover-link"
+              aria-label="Open on Spotify"
+            >
+              <img
+                src={sp.coverUrl || ''}
+                alt={sp.trackTitle || 'Spotify cover art'}
+                width="40"
+                height="40"
+                loading="lazy"
+                decoding="async"
+                class={`sp-cover-img ${sp.coverUrl ? '' : 'is-hidden'}`}
+                id="sp-cover-img"
+              />
+              <div class={`sp-cover-fallback ${sp.coverUrl ? 'is-hidden' : ''}`} id="sp-cover-fallback" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none">
+                  <rect width="64" height="64" fill="#101113" />
+                  <circle cx="32" cy="32" r="21" stroke="#24272a" stroke-width="1.5" />
+                  <circle cx="32" cy="32" r="14" stroke="#2f3539" stroke-width="1.5" stroke-dasharray="4 3" />
+                  <circle cx="32" cy="32" r="7" stroke="#37c13e" stroke-width="1.5" />
+                  <circle cx="32" cy="32" r="2.2" fill="#37c13e" />
+                </svg>
+              </div>
+            </a>
+
+            <div class="sp-meta">
+              <a
+                href={sp.trackUrl || 'https://open.spotify.com/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="sp-track"
+                id="sp-track-title"
+              >
+                {sp.trackTitle || 'Focus / Coding Playlist'}
+              </a>
+              <div class="sp-artist" id="sp-track-artist">
+                {sp.album ? `${sp.artist} — ${sp.album}` : sp.artist}
+              </div>
+            </div>
+          </div>
+
+          <div class="sp-progress-row" id="sp-progress-row">
+            <div class="sp-progress-track">
+              <div class="sp-progress-fill" id="sp-progress-fill"></div>
+            </div>
+            <span class="sp-progress-time" id="sp-progress-time">
+              <span data-lang-only="en">SOUNDTRACK</span>
+              <span data-lang-only="ja">作業用BGM</span>
+            </span>
+          </div>
+
+          {spotifyEmbedUrl && (
+            <div class="sp-embed-wrap is-hidden" id="sp-embed-wrap"></div>
+          )}
+        </div>
+      )}
+
+      <!-- Discord Status Widget (Kyororoom DiscordWidget port) -->
+      <div class="discord-widget widget">
+        <div class="discord-header">
+          <span class="status-dot"></span>
+          <span>STATUS</span>
+        </div>
+        <div class="discord-body">
+          <span class="status-text">{siteConfig.statusLabel}</span>
+          <div class="activity-text">{siteConfig.statusActivity}</div>
+        </div>
+      </div>
+
+      <!-- GitHub Latest Commit Widget (Kyororoom GitHubWidget port) -->
       <div class="github-widget widget">
         <div class="github-header">
           <img src="/assets/icons/pixel-code.svg" alt="Code" class="pixel-icon" width="16" height="16" />
@@ -53,40 +217,76 @@ import { siteConfig } from '../config/site';
           </a>
         </div>
       </div>
-
-      <!-- Discord Status Widget slot (same layout as Kyororoom DiscordWidget) -->
-      <div class="discord-widget widget">
-        <div class="discord-header">
-          <span class="status-dot"></span>
-          <span>STATUS</span>
-        </div>
-        <div class="discord-body">
-          <span class="status-text">{siteConfig.statusLabel}</span>
-          <div class="activity-text">dev.kyoronginus.com</div>
-        </div>
-      </div>
     </aside>
 
     <!-- Main Hero/About right column -->
     <div class="about-right">
       <h3 class="name">PROFILE</h3>
-      <p class="intro-text">
-        Hi, I'm {siteConfig.handle} (<span lang="ja">{siteConfig.jpName}</span>). This is my dev personal website — the engineering counterpart to{' '}
-        <a href={siteConfig.artistSiteUrl} target="_blank" rel="noopener noreferrer" class="inline-site-link">
-          kyoronginus.com
-        </a>.
-        <br />
-        <br />
-        I build tools, web experiments, and creative software when I feel like it — mostly where illustration workflows meet coding, shaders, and desktop apps. Quick notes:
-      </p>
+      <div data-lang-only="en">
+        <div class="intro-text">
+          {siteConfig.aboutIntroEn.map((paragraph) => {
+            const parts = paragraph.split('kyoronginus.com');
+            return (
+              <p class="intro-paragraph">
+                {parts.map((part, idx) => (
+                  <>
+                    {part}
+                    {idx < parts.length - 1 && (
+                      <a
+                        href={siteConfig.artistSiteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-site-link"
+                      >
+                        kyoronginus.com
+                      </a>
+                    )}
+                  </>
+                ))}
+              </p>
+            );
+          })}
+        </div>
 
-      <ul class="facts-list">
-        <li>Japanese-Indonesian. Born in Japan, currently living in Indonesia.</li>
-        <li>Japanese is my native language, and I also speak Indonesian and English.</li>
-        <li>Everyone calls me Kyoro, and you can call me the same.</li>
-        <li>Night owl — most code and side projects happen late at night.</li>
-        <li>Mainly writing TypeScript, Rust (Tauri / Axum), Astro, and Three.js / WebGL.</li>
-      </ul>
+        <ul class="facts-list">
+          {siteConfig.aboutFactsEn.map((fact) => (
+            <li>{fact}</li>
+          ))}
+        </ul>
+      </div>
+
+      <div data-lang-only="ja">
+        <div class="intro-text">
+          {siteConfig.aboutIntroJa.map((paragraph) => {
+            const parts = paragraph.split('kyoronginus.com');
+            return (
+              <p class="intro-paragraph">
+                {parts.map((part, idx) => (
+                  <>
+                    {part}
+                    {idx < parts.length - 1 && (
+                      <a
+                        href={siteConfig.artistSiteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-site-link"
+                      >
+                        kyoronginus.com
+                      </a>
+                    )}
+                  </>
+                ))}
+              </p>
+            );
+          })}
+        </div>
+
+        <ul class="facts-list">
+          {siteConfig.aboutFactsJa.map((fact) => (
+            <li>{fact}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   </div>
 </section>
@@ -125,7 +325,7 @@ import { siteConfig } from '../config/site';
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
-    background-color: #f2f2f4;
+    background-color: #ffffff;
     border: 1px solid var(--border);
     width: 100px;
     height: 100px;
@@ -171,23 +371,30 @@ import { siteConfig } from '../config/site';
   .github-widget {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.45rem;
     width: 100%;
+    padding: 10px;
     overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+
+  .github-widget:hover {
+    border-color: var(--border-hover);
   }
 
   .github-header {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    color: var(--text);
+    gap: 0.45rem;
+    color: var(--text-strong);
     font-weight: bold;
+    letter-spacing: 0.04em;
   }
 
   .pixel-icon {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
     display: inline-block;
@@ -219,7 +426,7 @@ import { siteConfig } from '../config/site';
 
   .commit-message {
     display: block;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -228,9 +435,9 @@ import { siteConfig } from '../config/site';
   }
 
   .commit-repo {
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     color: var(--text-dim);
-    margin-top: 4px;
+    margin-top: 3px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -240,17 +447,25 @@ import { siteConfig } from '../config/site';
   .discord-widget {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.45rem;
     width: 100%;
+    padding: 10px;
     overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+
+  .discord-widget:hover {
+    border-color: var(--border-hover);
   }
 
   .discord-header {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     color: var(--text-muted);
+    font-weight: bold;
+    letter-spacing: 0.04em;
   }
 
   .status-dot {
@@ -259,6 +474,7 @@ import { siteConfig } from '../config/site';
     border-radius: 50%;
     display: inline-block;
     background: var(--accent);
+    flex-shrink: 0;
   }
 
   .discord-body {
@@ -269,12 +485,12 @@ import { siteConfig } from '../config/site';
 
   .status-text {
     font-weight: bold;
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     color: var(--text-strong);
   }
 
   .activity-text {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: var(--text-muted);
     margin-top: 2px;
     white-space: nowrap;
@@ -301,6 +517,14 @@ import { siteConfig } from '../config/site';
     max-width: 78ch;
   }
 
+  .intro-paragraph {
+    margin: 0 0 14px 0;
+  }
+
+  .intro-paragraph:last-child {
+    margin-bottom: 0;
+  }
+
   .inline-site-link {
     color: var(--accent);
     text-decoration: underline;
@@ -310,7 +534,269 @@ import { siteConfig } from '../config/site';
   .facts-list {
     color: var(--text);
     line-height: 1.65;
-    margin-bottom: 20px;
+    margin-bottom: 0;
+  }
+
+  /* Spotify Widget in 220px left sidebar (Kyororoom SpotifyWidget port) */
+  .spotify-module {
+    width: 100%;
+    padding: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.2s ease;
+  }
+
+  .spotify-module:hover {
+    border-color: var(--border-hover);
+  }
+
+  .spotify-module.is-live {
+    border-color: rgba(55, 193, 62, 0.45);
+  }
+
+  .sp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .sp-head-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .sp-brand-icon {
+    width: 13px;
+    height: 13px;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .sp-label {
+    font-size: 0.76rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    color: var(--text-strong);
+  }
+
+  .sp-status-row {
+    display: flex;
+    align-items: center;
+  }
+
+  .sp-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+    padding-bottom: 1px;
+  }
+
+  .sp-eq span {
+    width: 2px;
+    background: var(--accent);
+    opacity: 0.55;
+    height: 4px;
+    transition: height 0.2s ease, opacity 0.2s ease;
+  }
+
+  .sp-eq span:nth-child(2) { height: 9px; }
+  .sp-eq span:nth-child(3) { height: 6px; }
+  .sp-eq span:nth-child(4) { height: 10px; }
+
+  @keyframes spEqBounce {
+    0%, 100% { transform: scaleY(0.35); }
+    50% { transform: scaleY(1); }
+  }
+
+  .spotify-module.is-live .sp-eq span,
+  .spotify-module:hover .sp-eq span {
+    opacity: 1;
+    transform-origin: bottom;
+    animation: spEqBounce 0.9s ease-in-out infinite;
+  }
+
+  .spotify-module.is-live .sp-eq span:nth-child(2),
+  .spotify-module:hover .sp-eq span:nth-child(2) {
+    animation-delay: 0.18s;
+  }
+  .spotify-module.is-live .sp-eq span:nth-child(3),
+  .spotify-module:hover .sp-eq span:nth-child(3) {
+    animation-delay: 0.36s;
+  }
+  .spotify-module.is-live .sp-eq span:nth-child(4),
+  .spotify-module:hover .sp-eq span:nth-child(4) {
+    animation-delay: 0.12s;
+  }
+
+  .sp-status-pill {
+    font-family: 'IBM Plex Mono', 'DotGothic16', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    background: var(--bg);
+  }
+
+  .spotify-module.is-live .sp-status-pill {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sp-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sp-action-btn {
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', 'DotGothic16', monospace;
+    font-size: 0.64rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .sp-action-btn:hover,
+  .sp-action-btn[aria-expanded='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sp-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .sp-cover-wrap {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: #0f0f10;
+    overflow: hidden;
+    display: block;
+    transition: border-color 0.2s ease;
+  }
+
+  .sp-cover-wrap:hover {
+    border-color: var(--accent);
+  }
+
+  .sp-cover-img,
+  .sp-cover-fallback,
+  .sp-cover-fallback svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  .sp-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sp-track {
+    font-size: 0.84rem;
+    font-weight: bold;
+    color: var(--text-strong);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.2s ease;
+  }
+
+  .sp-track:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .sp-artist {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sp-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .sp-progress-track {
+    flex: 1;
+    height: 2px;
+    background: var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .sp-progress-fill {
+    height: 100%;
+    width: 34%;
+    background: var(--accent);
+    opacity: 0.55;
+    transition: width 0.35s linear, opacity 0.2s ease;
+  }
+
+  .spotify-module.is-live .sp-progress-fill {
+    opacity: 1;
+  }
+
+  .sp-progress-time {
+    font-family: 'IBM Plex Mono', 'DotGothic16', monospace;
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .sp-embed-wrap {
+    border-top: 1px solid var(--border-subtle);
+    background: #0f0f10;
+    padding: 6px 0 0;
+  }
+
+  .sp-embed-wrap :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 80px;
+    border: 0;
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spotify-module.is-live .sp-eq span,
+    .spotify-module:hover .sp-eq span {
+      animation: none;
+    }
   }
 
   @media (max-width: 768px) {
@@ -370,5 +856,242 @@ import { siteConfig } from '../config/site';
       });
   }
 
-  document.addEventListener('astro:page-load', loadLatestCommit);
+  let spotifyPollTimer = 0;
+  let spotifyTickTimer = 0;
+
+  function clearSpotifyTimers() {
+    if (spotifyPollTimer) {
+      window.clearInterval(spotifyPollTimer);
+      spotifyPollTimer = 0;
+    }
+    if (spotifyTickTimer) {
+      window.clearInterval(spotifyTickTimer);
+      spotifyTickTimer = 0;
+    }
+  }
+
+  function formatMmSs(ms: number): string {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function initSpotifyWidget() {
+    clearSpotifyTimers();
+    const widget = document.querySelector<HTMLElement>('[data-spotify-widget]');
+    if (!widget) return;
+
+    const elTitle = document.getElementById('sp-track-title') as HTMLAnchorElement | null;
+    const elArtist = document.getElementById('sp-track-artist');
+    const elOpen = document.getElementById('sp-open-link') as HTMLAnchorElement | null;
+    const elCoverLink = document.getElementById('sp-cover-link') as HTMLAnchorElement | null;
+    const elCoverImg = document.getElementById('sp-cover-img') as HTMLImageElement | null;
+    const elCoverFallback = document.getElementById('sp-cover-fallback');
+    const elStatusPill = document.getElementById('sp-status-pill');
+    const elProgressFill = document.getElementById('sp-progress-fill') as HTMLElement | null;
+    const elProgressTime = document.getElementById('sp-progress-time');
+    const elEmbedToggle = document.getElementById('sp-embed-toggle') as HTMLButtonElement | null;
+    const elEmbedWrap = document.getElementById('sp-embed-wrap');
+
+    if (elEmbedToggle && elEmbedWrap && !elEmbedToggle.dataset.bound) {
+      elEmbedToggle.dataset.bound = '1';
+      elEmbedToggle.addEventListener('click', () => {
+        const willOpen = elEmbedWrap.classList.contains('is-hidden');
+        elEmbedWrap.classList.toggle('is-hidden', !willOpen);
+        elEmbedToggle.setAttribute('aria-expanded', String(willOpen));
+        if (willOpen && !elEmbedWrap.querySelector('iframe')) {
+          const embedUrl = elEmbedToggle.dataset.embedUrl || '';
+          if (embedUrl) {
+            const iframe = document.createElement('iframe');
+            iframe.src = embedUrl;
+            iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+            iframe.loading = 'lazy';
+            iframe.title = 'Spotify Web Player';
+            elEmbedWrap.appendChild(iframe);
+          }
+        }
+      });
+    }
+
+    const lanyardId = (widget.dataset.lanyardId || '').trim();
+    const apiUrl = (widget.dataset.apiUrl || '').trim();
+    const fallback = {
+      title: widget.dataset.fallbackTitle || 'Focus / Coding Playlist',
+      artist: widget.dataset.fallbackArtist || 'Spotify',
+      album: widget.dataset.fallbackAlbum || '',
+      cover: widget.dataset.fallbackCover || '',
+      url: widget.dataset.fallbackUrl || 'https://open.spotify.com/',
+      statusEn: widget.dataset.statusEn || 'ON REPEAT',
+      statusJa: widget.dataset.statusJa || 'よく聴く曲',
+    };
+
+    let liveStart = 0;
+    let liveEnd = 0;
+
+    const setFallbackState = () => {
+      liveStart = 0;
+      liveEnd = 0;
+      widget.classList.remove('is-live');
+      if (elTitle) {
+        elTitle.textContent = fallback.title;
+        elTitle.href = fallback.url;
+      }
+      if (elArtist) {
+        elArtist.textContent = fallback.album
+          ? `${fallback.artist} — ${fallback.album}`
+          : fallback.artist;
+      }
+      if (elOpen) elOpen.href = fallback.url;
+      if (elCoverLink) elCoverLink.href = fallback.url;
+      if (elCoverImg && elCoverFallback) {
+        if (fallback.cover) {
+          elCoverImg.src = fallback.cover;
+          elCoverImg.classList.remove('is-hidden');
+          elCoverFallback.classList.add('is-hidden');
+        } else {
+          elCoverImg.classList.add('is-hidden');
+          elCoverFallback.classList.remove('is-hidden');
+        }
+      }
+      if (elStatusPill) {
+        elStatusPill.replaceChildren();
+        const sEn = document.createElement('span');
+        sEn.setAttribute('data-lang-only', 'en');
+        sEn.textContent = fallback.statusEn;
+        const sJa = document.createElement('span');
+        sJa.setAttribute('data-lang-only', 'ja');
+        sJa.textContent = fallback.statusJa;
+        elStatusPill.append(sEn, sJa);
+      }
+      if (elProgressFill) elProgressFill.style.width = '34%';
+      if (elProgressTime) {
+        elProgressTime.innerHTML =
+          '<span data-lang-only="en">SOUNDTRACK</span><span data-lang-only="ja">作業用BGM</span>';
+      }
+    };
+
+    const updateLiveProgress = () => {
+      if (!liveStart || !liveEnd || liveEnd <= liveStart) return;
+      const total = liveEnd - liveStart;
+      const elapsed = Math.min(total, Math.max(0, Date.now() - liveStart));
+      const pct = Math.max(0, Math.min(100, (elapsed / total) * 100));
+      if (elProgressFill) elProgressFill.style.width = `${pct.toFixed(1)}%`;
+      if (elProgressTime) {
+        elProgressTime.textContent = `${formatMmSs(elapsed)} / ${formatMmSs(total)}`;
+      }
+    };
+
+    const applyLiveTrack = (track: {
+      title: string;
+      artist: string;
+      album?: string;
+      cover?: string;
+      url?: string;
+      startMs?: number;
+      endMs?: number;
+    }) => {
+      widget.classList.add('is-live');
+      const targetUrl = track.url || fallback.url;
+      if (elTitle) {
+        elTitle.textContent = track.title;
+        elTitle.href = targetUrl;
+      }
+      if (elArtist) {
+        elArtist.textContent = track.album ? `${track.artist} — ${track.album}` : track.artist;
+      }
+      if (elOpen) elOpen.href = targetUrl;
+      if (elCoverLink) elCoverLink.href = targetUrl;
+      if (elCoverImg && elCoverFallback && track.cover) {
+        elCoverImg.src = track.cover;
+        elCoverImg.alt = track.title;
+        elCoverImg.classList.remove('is-hidden');
+        elCoverFallback.classList.add('is-hidden');
+      }
+      if (elStatusPill) {
+        elStatusPill.innerHTML =
+          '<span data-lang-only="en">NOW PLAYING</span><span data-lang-only="ja">再生中</span>';
+      }
+      liveStart = track.startMs || 0;
+      liveEnd = track.endMs || 0;
+      if (liveStart && liveEnd > liveStart) {
+        updateLiveProgress();
+      } else {
+        if (elProgressFill) elProgressFill.style.width = '100%';
+        if (elProgressTime) {
+          elProgressTime.innerHTML =
+            '<span data-lang-only="en">LIVE</span><span data-lang-only="ja">LIVE</span>';
+        }
+      }
+    };
+
+    const pollSpotify = async () => {
+      if (document.hidden) return;
+      try {
+        if (apiUrl) {
+          const res = await fetch(apiUrl);
+          if (!res.ok) return setFallbackState();
+          const data = await res.json();
+          const playing = Boolean(data.isPlaying ?? data.is_playing);
+          const title = data.title || data.name;
+          if (!playing || !title) return setFallbackState();
+          const duration = Number(data.durationMs ?? data.duration_ms ?? 0);
+          const progress = Number(data.progressMs ?? data.progress_ms ?? 0);
+          const now = Date.now();
+          applyLiveTrack({
+            title,
+            artist: data.artist || 'Spotify',
+            album: data.album || '',
+            cover: data.albumImageUrl || data.coverUrl || '',
+            url: data.songUrl || data.url || fallback.url,
+            startMs: duration > 0 ? now - progress : undefined,
+            endMs: duration > 0 ? now - progress + duration : undefined,
+          });
+          return;
+        }
+
+        if (lanyardId) {
+          const res = await fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(lanyardId)}`);
+          if (!res.ok) return setFallbackState();
+          const json = await res.json();
+          const spData = json?.data?.spotify;
+          if (!json?.data?.listening_to_spotify || !spData?.song) {
+            return setFallbackState();
+          }
+          applyLiveTrack({
+            title: spData.song,
+            artist: spData.artist || 'Spotify',
+            album: spData.album || '',
+            cover: spData.album_art_url || '',
+            url: spData.track_id
+              ? `https://open.spotify.com/track/${spData.track_id}`
+              : fallback.url,
+            startMs: spData.timestamps?.start,
+            endMs: spData.timestamps?.end,
+          });
+        }
+      } catch {
+        setFallbackState();
+      }
+    };
+
+    if (apiUrl || lanyardId) {
+      pollSpotify();
+      spotifyPollTimer = window.setInterval(pollSpotify, 25000);
+      spotifyTickTimer = window.setInterval(updateLiveProgress, 1000);
+    }
+  }
+
+  function initAboutWidgets() {
+    loadLatestCommit();
+    initSpotifyWidget();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAboutWidgets, { once: true });
+  } else {
+    initAboutWidgets();
+  }
+  document.addEventListener('astro:page-load', initAboutWidgets);
+  document.addEventListener('astro:before-swap', clearSpotifyTimers);
 </script>

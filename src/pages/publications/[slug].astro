@@ -1,0 +1,392 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { publications } from '../../data/publications';
+
+export function getStaticPaths() {
+  return publications.map((pub, index) => ({
+    params: { slug: pub.id },
+    props: {
+      pub,
+      prevPub: index > 0 ? publications[index - 1] : null,
+      nextPub: index < publications.length - 1 ? publications[index + 1] : null,
+    },
+  }));
+}
+
+const { pub, prevPub, nextPub } = Astro.props;
+---
+
+<Layout title={`${pub.venue} - KYORODEV`} description={pub.summary}>
+  <main class="detail-main">
+    <div class="detail-back">
+      <a href="/publications" class="badge-btn">
+        &larr; <span data-lang-only="en">ALL PUBLICATIONS</span><span data-lang-only="ja">論文一覧へ戻る</span>
+      </a>
+    </div>
+
+    <article class="pub-details-panel detail-reveal">
+      <div class="pub-header-top">
+        <div class="pub-badges">
+          <span class="pub-badge pub-badge-ieee">{pub.publisher}</span>
+          <span class="pub-badge">{pub.venue}</span>
+          <span class="pub-role" data-lang-only="en">{pub.role}</span>
+          <span class="pub-role" data-lang-only="ja">{pub.roleJa || pub.role}</span>
+        </div>
+        <span class="pub-date" data-lang-only="en">{pub.publishedDate}</span>
+        <span class="pub-date" data-lang-only="ja">{pub.publishedDateJa || pub.publishedDate}</span>
+      </div>
+
+      <h1 class="pub-detail-title" transition:name={`pub-title-${pub.id}`}>
+        {pub.title}
+      </h1>
+
+      <div class="pub-meta-line">
+        <span class="pub-venue-full">{pub.venueFull}</span>
+        {pub.doi && <span class="pub-doi">DOI: {pub.doi}</span>}
+      </div>
+
+      <hr class="details-divider" />
+
+      <section class="pub-section-block">
+        <h2 class="sub-label" data-lang-only="en">ABSTRACT</h2>
+        <h2 class="sub-label" data-lang-only="ja">要旨</h2>
+        <div class="pub-abstract-content" data-lang-only="en">
+          {pub.abstract.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+        <div class="pub-abstract-content" data-lang-only="ja">
+          {(pub.abstractJa || pub.abstract).map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+      </section>
+
+      {pub.highlights.length > 0 && (
+        <section class="pub-section-block">
+          <h2 class="sub-label" data-lang-only="en">KEY CONTRIBUTIONS</h2>
+          <h2 class="sub-label" data-lang-only="ja">主な貢献</h2>
+          <ul class="pub-highlights-list" data-lang-only="en">
+            {pub.highlights.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+          <ul class="pub-highlights-list" data-lang-only="ja">
+            {(pub.highlightsJa || pub.highlights).map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section class="pub-section-block">
+        <h2 class="sub-label" data-lang-only="en">KEYWORDS</h2>
+        <h2 class="sub-label" data-lang-only="ja">キーワード</h2>
+        <div class="pub-tags">
+          {pub.tags.map((tag) => (
+            <span class="pub-tag">{tag}</span>
+          ))}
+        </div>
+      </section>
+
+      <div class="pub-actions">
+        <a
+          href={pub.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="badge-btn"
+        >
+          <span data-lang-only="en">{pub.urlLabel} -&gt;</span>
+          <span data-lang-only="ja">{pub.urlLabelJa || pub.urlLabel} -&gt;</span>
+        </a>
+      </div>
+    </article>
+
+    <nav class="pub-pagination detail-reveal" aria-label="Publications pagination">
+      {prevPub ? (
+        <a href={`/publications/${prevPub.id}`} class="pagination-btn">
+          <span class="pagination-sub">
+            &larr; <span data-lang-only="en">PREVIOUS PUBLICATION</span><span data-lang-only="ja">前の論文</span>
+          </span>
+          <span class="pagination-venue">{prevPub.venue} · {prevPub.year}</span>
+          <span class="pagination-title">{prevPub.title}</span>
+        </a>
+      ) : (
+        <div class="pagination-placeholder"></div>
+      )}
+
+      {nextPub ? (
+        <a href={`/publications/${nextPub.id}`} class="pagination-btn pagination-next">
+          <span class="pagination-sub">
+            <span data-lang-only="en">NEXT PUBLICATION</span><span data-lang-only="ja">次の論文</span> &rarr;
+          </span>
+          <span class="pagination-venue">{nextPub.venue} · {nextPub.year}</span>
+          <span class="pagination-title">{nextPub.title}</span>
+        </a>
+      ) : (
+        <div class="pagination-placeholder"></div>
+      )}
+    </nav>
+
+    <footer class="footer">
+      <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  @keyframes detailRise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .detail-reveal {
+    animation: detailRise 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .detail-reveal {
+      animation: none;
+    }
+  }
+
+  .detail-main {
+    max-width: 960px;
+    width: 95%;
+    margin: 24px auto 60px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .detail-back {
+    display: flex;
+  }
+
+  .pub-details-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .pub-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .pub-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pub-badge {
+    padding: 3px 10px;
+    font-size: 0.76rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .pub-badge-ieee {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .pub-role {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+
+  .pub-date {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pub-detail-title {
+    margin: 2px 0 0 0;
+    font-size: 1.7rem;
+    font-weight: bold;
+    line-height: 1.32;
+    color: var(--text-strong);
+  }
+
+  .pub-meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 18px;
+  }
+
+  .pub-venue-full {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+  }
+
+  .pub-doi {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+
+  .details-divider {
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    margin: 2px 0;
+  }
+
+  .pub-section-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sub-label {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+  }
+
+  .pub-abstract-content {
+    font-size: 0.98rem;
+    line-height: 1.78;
+    color: var(--text);
+  }
+
+  .pub-abstract-content p {
+    margin: 0 0 1em 0;
+  }
+
+  .pub-abstract-content p:last-child {
+    margin-bottom: 0;
+  }
+
+  .pub-highlights-list {
+    margin: 0;
+    padding-left: 22px;
+    color: var(--text);
+    line-height: 1.68;
+    font-size: 0.92rem;
+  }
+
+  .pub-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pub-tag {
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .pub-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .pub-pagination {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 4px;
+  }
+
+  .pagination-btn {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: inherit;
+    flex: 1;
+    max-width: 48%;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .pagination-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .pagination-btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .pagination-sub {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    font-weight: bold;
+    letter-spacing: 0.05em;
+  }
+
+  .pagination-venue {
+    font-size: 0.78rem;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+  }
+
+  .pagination-title {
+    font-size: 0.92rem;
+    font-weight: bold;
+    color: var(--text-strong);
+    line-height: 1.4;
+  }
+
+  .pagination-placeholder {
+    flex: 1;
+    max-width: 48%;
+  }
+
+  @media (max-width: 768px) {
+    .pub-details-panel {
+      padding: 18px 16px;
+    }
+
+    .pub-detail-title {
+      font-size: 1.35rem;
+    }
+
+    .pub-pagination {
+      flex-direction: column;
+    }
+
+    .pagination-btn,
+    .pagination-placeholder {
+      max-width: 100%;
+    }
+
+    .pagination-next {
+      text-align: left;
+      align-items: flex-start;
+    }
+  }
+</style>

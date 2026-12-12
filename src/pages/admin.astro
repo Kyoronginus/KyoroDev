@@ -1,0 +1,2677 @@
+---
+import { getCollection } from 'astro:content';
+import { projects } from '../data/projects';
+import { publications } from '../data/publications';
+import { siteConfig } from '../config/site';
+
+if (import.meta.env.PROD) {
+  return Astro.redirect('/');
+}
+
+const isDev = import.meta.env.DEV;
+const initialEntries = (await getCollection('blog')).sort((a, b) =>
+  b.data.date.localeCompare(a.data.date)
+);
+
+const initialPosts = initialEntries.map((entry) => ({
+  slug: entry.id,
+  title: entry.data.title,
+  date: entry.data.date,
+  summary: entry.data.summary,
+  cover: entry.data.cover || '',
+  tags: entry.data.tags,
+  readTime: entry.data.readTime,
+  draft: entry.data.draft,
+  body: entry.body || '',
+}));
+---
+
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ADMIN - KYORODEV</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/webp" href="/assets/icondev.webp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Mono:wght@400;500;700&display=swap"
+    />
+  </head>
+  <body>
+    <main class="admin-shell" data-admin-root data-is-dev={String(isDev)}>
+    <header class="admin-topbar">
+      <div class="admin-topbar-left">
+        <a href="/" class="badge-btn">&larr; HOME</a>
+        <span class="mode-badge is-live">LOCAL DEV · SITE ADMIN</span>
+      </div>
+
+      <div class="admin-topbar-right">
+        <button type="button" class="badge-btn" id="ed-git-toggle-btn" aria-expanded="false">
+          GIT PUBLISH <span id="ed-git-badge"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="admin-status-bar" id="ed-status">
+      Ready — edits write directly to local content/data files when running npm run dev.
+    </div>
+
+    <section class="git-drawer widget is-hidden" id="ed-git-drawer" aria-label="Git commit and push">
+      <div class="git-drawer-top">
+        <div class="git-drawer-info">
+          <span class="git-title">PUBLISH ALL ADMIN CHANGES TO GIT</span>
+          <span class="git-meta" id="ed-git-status-text">Checking repository status...</span>
+        </div>
+        <label class="git-push-check">
+          <input type="checkbox" id="ed-git-push-check" checked />
+          <span>Push to origin after commit (triggers deploy)</span>
+        </label>
+      </div>
+
+      <div class="git-action-row">
+        <input
+          type="text"
+          id="ed-git-message"
+          placeholder="content: update site content via admin"
+        />
+        <button type="button" class="badge-btn btn-save" id="ed-git-publish-btn">
+          COMMIT &amp; PUSH
+        </button>
+      </div>
+
+      <div class="git-changes is-hidden" id="ed-git-changes"></div>
+      <pre class="git-log is-hidden" id="ed-git-log"></pre>
+    </section>
+
+    <!-- Primary Admin Section Tabs -->
+    <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+      <button type="button" class="section-filter-btn active" data-admin-tab="blog" role="tab" aria-selected="true">
+        BLOG <span class="filter-count">({initialPosts.length})</span>
+      </button>
+      <button type="button" class="section-filter-btn" data-admin-tab="works" role="tab" aria-selected="false">
+        WORKS <span class="filter-count" id="tab-works-count">({projects.length})</span>
+      </button>
+      <button type="button" class="section-filter-btn" data-admin-tab="publications" role="tab" aria-selected="false">
+        PUBLICATIONS <span class="filter-count" id="tab-pubs-count">({publications.length})</span>
+      </button>
+      <button type="button" class="section-filter-btn" data-admin-tab="site" role="tab" aria-selected="false">
+        SITE &amp; PROFILE
+      </button>
+    </nav>
+
+    <!-- ================= TAB 1: BLOG ================= -->
+    <section class="admin-panel" data-admin-panel="blog">
+      <div class="panel-actions-bar">
+        <div class="panel-actions-left">
+          <a href="/blog" class="badge-btn">BLOG ARCHIVE</a>
+          <a href="/blog" class="badge-btn" id="ed-view-btn">VIEW POST -&gt;</a>
+        </div>
+        <div class="panel-actions-right">
+          <button type="button" class="badge-btn" id="ed-export-btn">EXPORT .MD</button>
+          <button type="button" class="badge-btn btn-danger" id="ed-delete-btn">DELETE</button>
+          <button type="button" class="badge-btn btn-save" id="ed-save-btn">SAVE POST (⌘S)</button>
+        </div>
+      </div>
+
+      <div class="editor-workspace">
+        <aside class="editor-sidebar widget">
+          <button type="button" class="badge-btn btn-new-post" id="ed-new-btn">
+            + NEW POST
+          </button>
+          <div class="sidebar-list" id="ed-post-list"></div>
+        </aside>
+
+        <div class="editor-main">
+          <div class="meta-grid widget">
+            <div class="field field-wide">
+              <label for="ed-title">TITLE</label>
+              <input id="ed-title" type="text" placeholder="Post title..." />
+            </div>
+            <div class="field">
+              <label for="ed-slug">SLUG (filename)</label>
+              <input id="ed-slug" type="text" placeholder="my-post-slug" />
+            </div>
+            <div class="field">
+              <label for="ed-date">DATE</label>
+              <input id="ed-date" type="date" />
+            </div>
+            <div class="field">
+              <label for="ed-readtime">READ TIME</label>
+              <input id="ed-readtime" type="text" placeholder="4 min" />
+            </div>
+            <div class="field">
+              <label for="ed-tags">TAGS (comma separated)</label>
+              <input id="ed-tags" type="text" placeholder="Rust, WebGL, Notes" />
+            </div>
+            <div class="field field-wide">
+              <label for="ed-summary">SUMMARY</label>
+              <input id="ed-summary" type="text" placeholder="One-sentence overview..." />
+            </div>
+            <div class="field field-wide">
+              <label for="ed-cover">COVER IMAGE (optional thumbnail &amp; header)</label>
+              <div class="cover-input-row">
+                <div class="cover-mini-thumb is-empty" id="ed-cover-thumb"><span>NO COVER</span></div>
+                <input id="ed-cover" type="text" placeholder="/assets/blog/cover.webp or https://..." />
+                <button type="button" class="tb-btn tb-btn-accent" id="ed-cover-upload-btn">UPLOAD</button>
+                <button type="button" class="tb-btn" id="ed-cover-clear-btn">CLEAR</button>
+              </div>
+            </div>
+            <div class="field field-wide">
+              <label class="draft-check">
+                <input id="ed-draft" type="checkbox" />
+                <span>DRAFT (hide from public blog list)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="md-toolbar widget">
+            <div class="toolbar-buttons">
+              <button type="button" class="tb-btn" data-md-wrap="## |">H2</button>
+              <button type="button" class="tb-btn" data-md-wrap="### |">H3</button>
+              <button type="button" class="tb-btn" data-md-wrap="**|**">B</button>
+              <button type="button" class="tb-btn" data-md-wrap="`|`">&lt;/&gt;</button>
+              <button type="button" class="tb-btn" data-md-wrap="```ts\n|\n```">CODE</button>
+              <button type="button" class="tb-btn" data-md-wrap="[|](https://)">LINK</button>
+              <button type="button" class="tb-btn" data-md-wrap="- |">LIST</button>
+              <button type="button" class="tb-btn" data-md-wrap="> |">QUOTE</button>
+              <span class="tb-sep" aria-hidden="true"></span>
+              <button type="button" class="tb-btn tb-btn-accent" id="ed-media-upload-btn">+ MEDIA</button>
+              <button type="button" class="tb-btn" id="ed-media-toggle-btn" aria-expanded="false">
+                LIBRARY <span id="ed-media-count">(0)</span>
+              </button>
+            </div>
+
+            <div class="pane-modes" role="group" aria-label="Editor layout mode">
+              <button type="button" class="tb-btn is-active" data-pane-mode="split">SPLIT</button>
+              <button type="button" class="tb-btn" data-pane-mode="write">WRITE</button>
+              <button type="button" class="tb-btn" data-pane-mode="preview">PREVIEW</button>
+            </div>
+          </div>
+
+          <input type="file" id="ed-media-file-input" accept="image/*,video/*,audio/*" multiple hidden />
+          <input type="file" id="ed-cover-file-input" accept="image/*" hidden />
+
+          <div class="media-drawer widget is-hidden" id="ed-media-drawer">
+            <div class="media-drawer-top">
+              <div class="media-drop-strip" id="ed-media-dropzone" role="button" tabindex="0">
+                <span>DROP IMAGES / VIDEO / AUDIO HERE OR CLICK TO UPLOAD TO <code>public/assets/blog/</code></span>
+              </div>
+              <div class="media-url-row">
+                <input type="text" id="ed-media-url-input" placeholder="Paste image / video / audio URL..." />
+                <input type="text" id="ed-media-alt-input" placeholder="Alt / caption (optional)" />
+                <button type="button" class="tb-btn tb-btn-accent" id="ed-media-url-insert-btn">INSERT URL</button>
+                <button type="button" class="tb-btn" id="ed-media-url-cover-btn">SET COVER</button>
+              </div>
+            </div>
+            <div class="media-grid" id="ed-media-grid"></div>
+          </div>
+
+          <div class="md-panes" id="ed-panes" data-mode="split">
+            <div class="md-pane md-write-pane widget" id="ed-write-pane">
+              <div class="pane-label">
+                <span>MARKDOWN</span>
+                <span class="pane-hint" id="ed-write-hint">DROP OR PASTE MEDIA DIRECTLY</span>
+              </div>
+              <textarea id="ed-body" spellcheck="false" placeholder="Write your post in Markdown..."></textarea>
+            </div>
+
+            <div class="md-pane md-preview-pane widget">
+              <div class="pane-label"><span>LIVE PREVIEW</span></div>
+              <div class="preview-header">
+                <h2 id="ed-preview-title">Untitled post</h2>
+                <p id="ed-preview-summary"></p>
+                <div class="preview-cover is-hidden" id="ed-preview-cover"></div>
+              </div>
+              <div class="preview-body" id="ed-preview-body"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: WORKS ================= -->
+    <section class="admin-panel is-hidden" data-admin-panel="works">
+      <div class="panel-actions-bar">
+        <div class="panel-actions-left">
+          <a href="/works" class="badge-btn">ALL WORKS</a>
+          <a href="/works" class="badge-btn" id="wk-view-link">VIEW WORK -&gt;</a>
+          <span class="sub-note" id="wk-home-note">
+            Top {siteConfig.worksMaxVisible ?? 6} appear on Home · drag or use ↑↓ to reorder.
+          </span>
+          <span class="dirty-pill is-hidden" id="wk-dirty-pill">UNSAVED</span>
+        </div>
+        <div class="panel-actions-right">
+          <button type="button" class="badge-btn" id="wk-save-order-btn" disabled>SAVE ORDER</button>
+          <button type="button" class="badge-btn" id="wk-dup-btn">DUPLICATE</button>
+          <button type="button" class="badge-btn btn-danger" id="wk-delete-btn">DELETE</button>
+          <button type="button" class="badge-btn btn-save" id="wk-save-btn">SAVE WORK (⌘S)</button>
+        </div>
+      </div>
+
+      <div class="editor-workspace">
+        <aside class="editor-sidebar widget">
+          <button type="button" class="badge-btn btn-new-post" id="wk-new-btn">
+            + NEW WORK
+          </button>
+
+          <input
+            type="search"
+            id="wk-sidebar-search"
+            class="sidebar-search"
+            placeholder="Filter works..."
+          />
+
+          <div class="sidebar-cat-filters" role="group" aria-label="Filter works sidebar">
+            <button type="button" class="tb-btn is-active" data-wk-cat-filter="all">ALL</button>
+            <button type="button" class="tb-btn" data-wk-cat-filter="web">WEB</button>
+            <button type="button" class="tb-btn" data-wk-cat-filter="app">APP</button>
+            <button type="button" class="tb-btn" data-wk-cat-filter="game">GAME</button>
+          </div>
+
+          <div class="sidebar-list" id="wk-list"></div>
+        </aside>
+
+        <div class="editor-main" id="wk-editor-form" data-wk-lang-view="en">
+          <!-- Blog-style Toolbar: Language Toggle, Media Upload/Library & Split Mode -->
+          <div class="md-toolbar widget">
+            <div class="toolbar-buttons">
+              <div class="pane-modes" role="group" aria-label="Works language toggle">
+                <button type="button" class="tb-btn is-active" data-wk-lang-mode="en">EN</button>
+                <button type="button" class="tb-btn" data-wk-lang-mode="ja">JA</button>
+                <button type="button" class="tb-btn" data-wk-lang-mode="both">BOTH</button>
+              </div>
+              <span class="wk-ja-badge" id="wk-ja-badge">JA READY</span>
+              <span class="tb-sep" aria-hidden="true"></span>
+              <button type="button" class="tb-btn tb-btn-accent" id="wk-toolbar-media-btn" title="Upload screens or cover">
+                + MEDIA
+              </button>
+              <button type="button" class="tb-btn" id="wk-media-toggle-btn" aria-expanded="false">
+                LIBRARY <span id="wk-media-count">(0)</span>
+              </button>
+            </div>
+
+            <div class="pane-modes" role="group" aria-label="Works editor layout mode">
+              <button type="button" class="tb-btn is-active" data-wk-pane-mode="split">SPLIT</button>
+              <button type="button" class="tb-btn" data-wk-pane-mode="write">WRITE</button>
+              <button type="button" class="tb-btn" data-wk-pane-mode="preview">PREVIEW</button>
+            </div>
+          </div>
+
+          <input type="file" id="wk-cover-file" accept="image/*" hidden />
+          <input type="file" id="wk-gallery-file" accept="image/*" multiple hidden />
+
+          <!-- Collapsible Works Media Drawer (mirrors Blog Library UX) -->
+          <div class="media-drawer widget is-hidden" id="wk-media-drawer">
+            <div class="media-drawer-top">
+              <div class="wk-gallery-dropzone" id="wk-lib-dropzone" role="button" tabindex="0">
+                DROP PROJECT IMAGES HERE OR CLICK TO UPLOAD TO <code>public/assets/projects/</code>
+              </div>
+              <div class="media-url-row">
+                <input type="text" id="wk-media-url-input" placeholder="Paste image URL (/assets/projects/... or https://...)" />
+                <input type="text" id="wk-media-alt-input" placeholder="Alt / screen caption (optional)" />
+                <button type="button" class="tb-btn tb-btn-accent" id="wk-media-url-cover-btn">SET COVER</button>
+                <button type="button" class="tb-btn" id="wk-media-url-screen-btn">+ SCREEN</button>
+              </div>
+              <div class="label-row">
+                <span class="pane-hint">ASSETS IN public/assets/projects/ &amp; banners/</span>
+                <div class="toolbar-buttons" id="wk-media-filters">
+                  <button type="button" class="tb-btn is-active" data-wk-media-filter="all">ALL</button>
+                  <button type="button" class="tb-btn" data-wk-media-filter="projects">PROJECTS</button>
+                  <button type="button" class="tb-btn" data-wk-media-filter="banners">BANNERS</button>
+                </div>
+              </div>
+            </div>
+            <div class="media-grid" id="wk-media-grid"></div>
+          </div>
+
+          <!-- Split Works Editor & Live Preview Panes (matches Blog Split/Write/Preview UX) -->
+          <div class="md-panes wk-panes" id="wk-panes" data-mode="split">
+            <div class="wk-write-column" id="wk-write-pane">
+              <!-- Core Identity & Visual Styling -->
+              <div class="meta-grid widget">
+                <div class="field-section-head field-wide label-row">
+                  <span>PROJECT IDENTITY &amp; PRESENTATION</span>
+                  <span class="sub-note" id="wk-home-slot-badge"></span>
+                </div>
+                <div class="field">
+                  <label for="wk-title">PROJECT TITLE</label>
+                  <input id="wk-title" type="text" placeholder="Oekakusa" />
+                </div>
+                <div class="field">
+                  <label for="wk-id">ID / URL SLUG</label>
+                  <input id="wk-id" type="text" placeholder="oekakusa" />
+                </div>
+                <div class="field">
+                  <label for="wk-category">CATEGORY</label>
+                  <select id="wk-category">
+                    <option value="web">WEB</option>
+                    <option value="app">APP</option>
+                    <option value="game">GAME</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="wk-year">YEAR</label>
+                  <input id="wk-year" type="text" placeholder="2026" />
+                </div>
+                <div class="field">
+                  <label for="wk-preview-mode">HOME PREVIEW FRAME</label>
+                  <select id="wk-preview-mode">
+                    <option value="cover">cover (16:10 crop)</option>
+                    <option value="dual">dual (cover + gallery[0] side-by-side)</option>
+                    <option value="contain-light">contain-light (white frame)</option>
+                    <option value="focus-mid">focus-mid (centered vertical crop)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="wk-cover-fit">DETAIL THUMB FIT</label>
+                  <select id="wk-cover-fit">
+                    <option value="">auto (default cover)</option>
+                    <option value="contain">contain (no crop on phones/icons)</option>
+                    <option value="cover">cover (edge-to-edge)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="wk-accent">ACCENT HEX COLOR</label>
+                  <div class="color-row">
+                    <input id="wk-accent-picker" type="color" value="#37c13e" />
+                    <input id="wk-accent" type="text" placeholder="#37c13e" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="wk-link-label">DISPLAY DOMAIN LABEL (optional)</label>
+                  <input id="wk-link-label" type="text" placeholder="oekakusa.web.app" />
+                </div>
+                <div class="field">
+                  <label for="wk-live-url">LIVE URL (optional)</label>
+                  <input id="wk-live-url" type="text" placeholder="https://..." />
+                </div>
+                <div class="field">
+                  <label for="wk-repo-url">GITHUB REPO URL (optional)</label>
+                  <input id="wk-repo-url" type="text" placeholder="https://github.com/..." />
+                </div>
+
+                <!-- Interactive Tech Stack Chip Editor -->
+                <div class="field field-wide">
+                  <label for="wk-stack-input">TECH STACK</label>
+                  <div class="stack-chip-box">
+                    <div class="stack-chips" id="wk-stack-chips"></div>
+                    <div class="stack-input-row">
+                      <input
+                        id="wk-stack-input"
+                        type="text"
+                        placeholder="Type tech (e.g. Rust) and press Enter or comma..."
+                      />
+                      <button type="button" class="tb-btn tb-btn-accent" id="wk-stack-add-btn">
+                        + ADD
+                      </button>
+                    </div>
+                    <div class="stack-suggestions" id="wk-stack-suggestions"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Cover & Visual Gallery Builder -->
+              <div class="meta-grid widget">
+                <div class="field-section-head field-wide label-row">
+                  <span>MEDIA: COVER &amp; ADDITIONAL SCREENS</span>
+                  <div class="toolbar-buttons">
+                    <button type="button" class="tb-btn tb-btn-accent" id="wk-cover-upload-btn">
+                      UPLOAD COVER
+                    </button>
+                    <button type="button" class="tb-btn" id="wk-gallery-upload-btn">
+                      + UPLOAD SCREENS
+                    </button>
+                  </div>
+                </div>
+
+                <div class="field field-wide">
+                  <label for="wk-cover">COVER IMAGE (drop image onto box, paste URL, or pick from Library)</label>
+                  <div class="wk-cover-dropzone" id="wk-cover-dropzone">
+                    <div class="wk-cover-preview is-empty" id="wk-cover-thumb">
+                      <span>DROP IMG</span>
+                    </div>
+                    <div class="wk-cover-fields">
+                      <input id="wk-cover" type="text" placeholder="/assets/projects/..." />
+                      <input id="wk-cover-alt" type="text" placeholder="Cover alt text (accessibility)..." />
+                    </div>
+                    <button type="button" class="tb-btn" id="wk-cover-clear-btn">CLEAR</button>
+                  </div>
+                </div>
+
+                <div class="field field-wide">
+                  <div class="label-row">
+                    <label>GALLERY SCREENS (drag or ↑↓ to reorder; #1 pairs cleanly in dual frame mode)</label>
+                    <button type="button" class="tb-btn" id="wk-gallery-add-url-btn">+ ADD URL SLOT</button>
+                  </div>
+                  <div class="wk-gallery-dropzone" id="wk-gallery-dropzone" role="button" tabindex="0">
+                    DROP OR PASTE SCREENSHOTS HERE TO UPLOAD TO <code>public/assets/projects/</code>
+                  </div>
+                  <div class="wk-gallery-list" id="wk-gallery-list"></div>
+                </div>
+              </div>
+
+              <!-- Bilingual Copy -->
+              <div class="meta-grid widget">
+                <div class="field-section-head field-wide label-row">
+                  <span>CONTENT COPY</span>
+                  <button type="button" class="tb-btn" id="wk-copy-en-ja-btn" title="Copy EN text into empty JA fields">
+                    COPY EN -&gt; JA
+                  </button>
+                </div>
+
+                <div class="field" data-wk-lang-group="en">
+                  <label for="wk-summary">SUMMARY (EN)</label>
+                  <input id="wk-summary" type="text" placeholder="One-line summary for detail header..." />
+                </div>
+                <div class="field" data-wk-lang-group="ja">
+                  <label for="wk-summary-ja">SUMMARY (JA)</label>
+                  <input id="wk-summary-ja" type="text" placeholder="詳細ページのリード文..." />
+                </div>
+
+                <div class="field" data-wk-lang-group="en">
+                  <label for="wk-desc-en">DESCRIPTION PARAGRAPHS (EN — blank line between; 1st shows on Home)</label>
+                  <textarea id="wk-desc-en" rows="5"></textarea>
+                </div>
+                <div class="field" data-wk-lang-group="ja">
+                  <label for="wk-desc-ja">DESCRIPTION PARAGRAPHS (JA — blank line between; 1st shows on Home)</label>
+                  <textarea id="wk-desc-ja" rows="5"></textarea>
+                </div>
+
+                <div class="field" data-wk-lang-group="en">
+                  <label for="wk-highlights-en">KEY DETAILS (EN — one bullet per line)</label>
+                  <textarea id="wk-highlights-en" rows="4"></textarea>
+                </div>
+                <div class="field" data-wk-lang-group="ja">
+                  <label for="wk-highlights-ja">KEY DETAILS (JA — one bullet per line)</label>
+                  <textarea id="wk-highlights-ja" rows="4"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Pane: Live Home Row & Full Detail Page Preview -->
+            <div class="md-pane wk-preview-pane widget" id="wk-live-preview">
+              <div class="pane-label">
+                <span>LIVE PREVIEW</span>
+                <div class="wk-preview-controls">
+                  <div class="pane-modes" role="group" aria-label="Preview view scope">
+                    <button type="button" class="tb-btn is-active" data-wk-preview-view="both">BOTH</button>
+                    <button type="button" class="tb-btn" data-wk-preview-view="home">HOME</button>
+                    <button type="button" class="tb-btn" data-wk-preview-view="detail">DETAIL</button>
+                  </div>
+                  <div class="pane-modes" role="group" aria-label="Preview language">
+                    <button type="button" class="tb-btn is-active" data-wk-preview-lang="en">EN</button>
+                    <button type="button" class="tb-btn" data-wk-preview-lang="ja">JA</button>
+                  </div>
+                </div>
+              </div>
+              <div class="wk-preview-stage" id="wk-preview-stage"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: PUBLICATIONS ================= -->
+    <section class="admin-panel is-hidden" data-admin-panel="publications">
+      <div class="panel-actions-bar">
+        <div class="panel-actions-left">
+          <a href="/publications" class="badge-btn">ALL PUBLICATIONS</a>
+          <a href="/publications" class="badge-btn" id="pb-view-link">VIEW PAPER -&gt;</a>
+        </div>
+        <div class="panel-actions-right">
+          <button type="button" class="badge-btn" id="pb-save-order-btn" disabled>SAVE ORDER</button>
+          <button type="button" class="badge-btn btn-danger" id="pb-delete-btn">DELETE</button>
+          <button type="button" class="badge-btn btn-save" id="pb-save-btn">SAVE PAPER (⌘S)</button>
+        </div>
+      </div>
+
+      <div class="editor-workspace">
+        <aside class="editor-sidebar widget">
+          <button type="button" class="badge-btn btn-new-post" id="pb-new-btn">
+            + NEW PAPER
+          </button>
+          <div class="sidebar-list" id="pb-list"></div>
+        </aside>
+
+        <div class="editor-main">
+          <div class="meta-grid widget">
+            <div class="field field-wide">
+              <label for="pb-title">PAPER TITLE</label>
+              <input id="pb-title" type="text" />
+            </div>
+            <div class="field">
+              <label for="pb-id">ID / URL SLUG</label>
+              <input id="pb-id" type="text" />
+            </div>
+            <div class="field">
+              <label for="pb-year">YEAR</label>
+              <input id="pb-year" type="text" placeholder="2025" />
+            </div>
+            <div class="field">
+              <label for="pb-publisher">PUBLISHER</label>
+              <input id="pb-publisher" type="text" placeholder="IEEE" />
+            </div>
+            <div class="field">
+              <label for="pb-venue">SHORT VENUE BADGE</label>
+              <input id="pb-venue" type="text" placeholder="ICORIS 2025" />
+            </div>
+            <div class="field field-wide">
+              <label for="pb-venue-full">FULL CONFERENCE / JOURNAL NAME</label>
+              <input id="pb-venue-full" type="text" />
+            </div>
+            <div class="field">
+              <label for="pb-date-en">PUBLISHED DATE (EN)</label>
+              <input id="pb-date-en" type="text" placeholder="September 2025" />
+            </div>
+            <div class="field">
+              <label for="pb-date-ja">PUBLISHED DATE (JA)</label>
+              <input id="pb-date-ja" type="text" placeholder="2025年9月" />
+            </div>
+            <div class="field">
+              <label for="pb-role-en">ROLE (EN)</label>
+              <input id="pb-role-en" type="text" placeholder="Author & Presenter" />
+            </div>
+            <div class="field">
+              <label for="pb-role-ja">ROLE (JA)</label>
+              <input id="pb-role-ja" type="text" placeholder="著者・発表者" />
+            </div>
+            <div class="field">
+              <label for="pb-doi">DOI (optional)</label>
+              <input id="pb-doi" type="text" placeholder="10.1109/..." />
+            </div>
+            <div class="field">
+              <label for="pb-url">EXTERNAL PAPER URL</label>
+              <input id="pb-url" type="text" placeholder="https://ieeexplore.ieee.org/document/..." />
+            </div>
+            <div class="field">
+              <label for="pb-url-label-en">BUTTON LABEL (EN)</label>
+              <input id="pb-url-label-en" type="text" placeholder="READ ON IEEE XPLORE" />
+            </div>
+            <div class="field">
+              <label for="pb-url-label-ja">BUTTON LABEL (JA)</label>
+              <input id="pb-url-label-ja" type="text" placeholder="IEEE Xploreで論文を読む" />
+            </div>
+            <div class="field field-wide">
+              <label for="pb-tags">KEYWORDS / TAGS (comma separated)</label>
+              <input id="pb-tags" type="text" placeholder="Ensemble CNN, Deep Learning" />
+            </div>
+            <div class="field">
+              <label for="pb-summary-en">CARD SUMMARY (EN)</label>
+              <textarea id="pb-summary-en" rows="3"></textarea>
+            </div>
+            <div class="field">
+              <label for="pb-summary-ja">CARD SUMMARY (JA)</label>
+              <textarea id="pb-summary-ja" rows="3"></textarea>
+            </div>
+            <div class="field">
+              <label for="pb-abstract-en">ABSTRACT PARAGRAPHS (EN — blank line between)</label>
+              <textarea id="pb-abstract-en" rows="6"></textarea>
+            </div>
+            <div class="field">
+              <label for="pb-abstract-ja">ABSTRACT PARAGRAPHS (JA — blank line between)</label>
+              <textarea id="pb-abstract-ja" rows="6"></textarea>
+            </div>
+            <div class="field">
+              <label for="pb-highlights-en">KEY CONTRIBUTIONS (EN — one per line)</label>
+              <textarea id="pb-highlights-en" rows="4"></textarea>
+            </div>
+            <div class="field">
+              <label for="pb-highlights-ja">KEY CONTRIBUTIONS (JA — one per line)</label>
+              <textarea id="pb-highlights-ja" rows="4"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: SITE & PROFILE ================= -->
+    <section class="admin-panel is-hidden" data-admin-panel="site">
+      <div class="panel-actions-bar">
+        <div class="panel-actions-left">
+          <span class="sub-note">Edits src/data/site.json (Hero, About, Contact, Socials, External Feeds).</span>
+        </div>
+        <div class="panel-actions-right">
+          <button type="button" class="badge-btn btn-save" id="st-save-btn">SAVE SETTINGS (⌘S)</button>
+        </div>
+      </div>
+
+      <div class="site-grid">
+        <div class="meta-grid widget">
+          <div class="field-section-head field-wide">IDENTITY &amp; STATUS</div>
+          <div class="field">
+            <label for="st-title">SITE TITLE / WORDMARK</label>
+            <input id="st-title" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-handle">HANDLE</label>
+            <input id="st-handle" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-jp-name">JP NAME</label>
+            <input id="st-jp-name" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-domain">DOMAIN</label>
+            <input id="st-domain" type="text" />
+          </div>
+          <div class="field field-wide">
+            <label for="st-description">META DESCRIPTION</label>
+            <input id="st-description" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-status-label">STATUS WIDGET LABEL</label>
+            <input id="st-status-label" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-status-activity">STATUS WIDGET ACTIVITY</label>
+            <input id="st-status-activity" type="text" />
+          </div>
+        </div>
+
+        <div class="meta-grid widget">
+          <div class="field-section-head field-wide">
+            HERO SECTION (3D letters available in public/assets/3D: A, D, E, G, N, P, R, V)
+          </div>
+          <div class="field">
+            <label for="st-hero-word">3D LETTER WORD</label>
+            <input id="st-hero-word" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-hero-bg-word">BACKDROP STATIC WORD</label>
+            <input id="st-hero-bg-word" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-hero-subtitle">CORNER SUBTITLE</label>
+            <input id="st-hero-subtitle" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-works-max-visible">HOME WORKS MAX VISIBLE</label>
+            <input id="st-works-max-visible" type="number" min="1" max="24" />
+          </div>
+          <div class="field">
+            <label for="st-hero-works-preview">HERO WORKS WINDOW IMAGE</label>
+            <input id="st-hero-works-preview" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-hero-works-hover">HERO WORKS HOVER IMAGE</label>
+            <input id="st-hero-works-hover" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-hero-blog-preview">HERO BLOG WINDOW IMAGE</label>
+            <input id="st-hero-blog-preview" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-hero-blog-hover">HERO BLOG HOVER IMAGE</label>
+            <input id="st-hero-blog-hover" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-hero-note-en">CORNER NOTE (EN — one line per line)</label>
+            <textarea id="st-hero-note-en" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="st-hero-note-ja">CORNER NOTE (JA — one line per line)</label>
+            <textarea id="st-hero-note-ja" rows="3"></textarea>
+          </div>
+        </div>
+
+        <div class="meta-grid widget">
+          <div class="field-section-head field-wide label-row">
+            <span>SPOTIFY MODULE (ABOUT SECTION)</span>
+            <label class="draft-check">
+              <input id="st-sp-enabled" type="checkbox" />
+              <span>SHOW SPOTIFY WIDGET</span>
+            </label>
+          </div>
+          <div class="field">
+            <label for="st-sp-lanyard">DISCORD USER ID (Lanyard live sync, optional)</label>
+            <input id="st-sp-lanyard" type="text" placeholder="e.g. 123456789012345678" />
+          </div>
+          <div class="field">
+            <label for="st-sp-api-url">CUSTOM SPOTIFY API URL (optional JSON endpoint)</label>
+            <input id="st-sp-api-url" type="text" placeholder="https://.../api/spotify" />
+          </div>
+          <div class="field field-wide">
+            <label for="st-sp-track-url">SPOTIFY TRACK / PLAYLIST URL (enables inline embed player)</label>
+            <div class="cover-input-row">
+              <input id="st-sp-track-url" type="text" placeholder="https://open.spotify.com/track/..." />
+              <button type="button" class="tb-btn tb-btn-accent" id="st-sp-fetch-btn">
+                FETCH METADATA
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="st-sp-track-title">FALLBACK TRACK TITLE</label>
+            <input id="st-sp-track-title" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-sp-artist">FALLBACK ARTIST</label>
+            <input id="st-sp-artist" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-sp-album">FALLBACK ALBUM / SUBTITLE</label>
+            <input id="st-sp-album" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-sp-cover-url">FALLBACK COVER ART URL (optional)</label>
+            <input id="st-sp-cover-url" type="text" placeholder="https://i.scdn.co/image/..." />
+          </div>
+          <div class="field">
+            <label for="st-sp-status-en">IDLE BADGE LABEL (EN)</label>
+            <input id="st-sp-status-en" type="text" placeholder="ON REPEAT" />
+          </div>
+          <div class="field">
+            <label for="st-sp-status-ja">IDLE BADGE LABEL (JA)</label>
+            <input id="st-sp-status-ja" type="text" placeholder="よく聴く曲" />
+          </div>
+        </div>
+
+        <div class="meta-grid widget">
+          <div class="field-section-head field-wide">ABOUT / PROFILE SECTION</div>
+          <div class="field">
+            <label for="st-motto-en">SIDEBAR MOTTO (EN — lines)</label>
+            <textarea id="st-motto-en" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label for="st-motto-ja">SIDEBAR MOTTO (JA — lines)</label>
+            <textarea id="st-motto-ja" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label for="st-intro-en">INTRO PARAGRAPHS (EN — blank line between)</label>
+            <textarea id="st-intro-en" rows="4"></textarea>
+          </div>
+          <div class="field">
+            <label for="st-intro-ja">INTRO PARAGRAPHS (JA — blank line between)</label>
+            <textarea id="st-intro-ja" rows="4"></textarea>
+          </div>
+          <div class="field">
+            <label for="st-facts-en">FACTS BULLETS (EN — one per line)</label>
+            <textarea id="st-facts-en" rows="5"></textarea>
+          </div>
+          <div class="field">
+            <label for="st-facts-ja">FACTS BULLETS (JA — one per line)</label>
+            <textarea id="st-facts-ja" rows="5"></textarea>
+          </div>
+        </div>
+
+        <div class="meta-grid widget">
+          <div class="field-section-head field-wide">CONTACT &amp; SOCIAL LINKS</div>
+          <div class="field">
+            <label for="st-email-user">EMAIL USER (before @)</label>
+            <input id="st-email-user" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-email-domain">EMAIL DOMAIN (after @)</label>
+            <input id="st-email-domain" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-github-user">GITHUB USERNAME</label>
+            <input id="st-github-user" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-x-url">X / TWITTER URL</label>
+            <input id="st-x-url" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-zenn-url">ZENN PROFILE URL</label>
+            <input id="st-zenn-url" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-artist-url">ARTIST SITE URL</label>
+            <input id="st-artist-url" type="text" />
+          </div>
+        </div>
+
+        <div class="meta-grid widget">
+          <div class="field-section-head field-wide label-row">
+            <span>EXTERNAL BLOG RSS / ATOM FEEDS</span>
+            <button type="button" class="tb-btn tb-btn-accent" id="st-add-feed-btn">+ ADD FEED</button>
+          </div>
+          <div class="feeds-edit-list field-wide" id="st-feeds-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script
+    id="admin-bootstrap"
+    type="application/json"
+    set:html={JSON.stringify({
+      posts: initialPosts,
+      works: projects,
+      publications,
+      site: siteConfig,
+    })}
+  />
+  </body>
+</html>
+
+<style>
+  :root {
+    --content-max-width: 1400px;
+    --content-width: 95%;
+    --bg: #0f0f10;
+    --surface: #161618;
+    --surface-alt: #1c1c1f;
+    --border: #323236;
+    --border-subtle: #242428;
+    --border-hover: #7a7a82;
+    --text: #e2e2e5;
+    --text-strong: #ffffff;
+    --text-muted: #9a9aa2;
+    --text-dim: #76767e;
+    --accent: #37c13e;
+    --accent-contrast: #ffffff;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'DotGothic16', sans-serif;
+    font-synthesis-weight: none;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  .widget {
+    border: 1px solid var(--border);
+    padding: 10px;
+    background: var(--surface);
+  }
+
+  .badge-btn {
+    font-size: 0.85rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: none;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .badge-btn:hover {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  .section-filter-btn {
+    padding: 5px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .section-filter-btn:hover {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  .section-filter-btn.active {
+    background-color: var(--text-strong);
+    color: var(--bg);
+    border-color: var(--text-strong);
+  }
+
+  .filter-count {
+    font-size: 0.72rem;
+    opacity: 0.8;
+  }
+
+  .admin-shell {
+    max-width: var(--content-max-width);
+    width: var(--content-width);
+    margin: 18px auto 56px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .admin-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .admin-topbar-left,
+  .admin-topbar-right,
+  .panel-actions-left,
+  .panel-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .panel-actions-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .sub-note {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+  }
+
+  .mode-badge {
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+
+  .mode-badge.is-live {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .admin-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 10px;
+  }
+
+  .admin-topbar-right .badge-btn.active {
+    background: var(--text-strong);
+    color: var(--bg);
+    border-color: var(--text-strong);
+  }
+
+  .btn-save,
+  #wk-save-order-btn.is-dirty,
+  #pb-save-order-btn.is-dirty {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .btn-save:hover,
+  #wk-save-order-btn.is-dirty:hover,
+  #pb-save-order-btn.is-dirty:hover {
+    background: #2da834;
+    border-color: #2da834;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-danger:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+  }
+
+  .admin-status-bar {
+    padding: 8px 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .admin-status-bar.is-ok {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .admin-status-bar.is-error {
+    border-color: #dc2626;
+    color: #f87171;
+  }
+
+  .git-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .git-drawer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .git-drawer-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .git-title {
+    font-size: 0.78rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    color: var(--text-strong);
+  }
+
+  .git-meta {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+  }
+
+  .git-push-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .git-action-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .git-action-row input {
+    flex: 1;
+    min-width: 240px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-strong);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.82rem;
+  }
+
+  .git-changes,
+  .git-log {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+
+  .git-log {
+    color: var(--accent);
+  }
+
+  .editor-workspace {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .editor-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .btn-new-post {
+    width: 100%;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sidebar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sidebar-list :global(.sidebar-post-btn),
+  .sidebar-list :global(.sidebar-order-item) {
+    width: 100%;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg);
+    color: var(--text);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .sidebar-list :global(.sidebar-post-btn) {
+    text-align: left;
+    padding: 10px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sidebar-list :global(.sidebar-order-item) {
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .sidebar-list :global(.sidebar-order-select) {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    padding: 4px 6px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .sidebar-list :global(.order-arrows) {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-list :global(.order-btn) {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    cursor: pointer;
+  }
+
+  .sidebar-list :global(.order-btn:hover:not(:disabled)) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .sidebar-list :global(.sidebar-post-btn:hover),
+  .sidebar-list :global(.sidebar-order-item:hover) {
+    border-color: var(--border-hover);
+  }
+
+  .sidebar-list :global(.sidebar-post-btn.is-active),
+  .sidebar-list :global(.sidebar-order-item.is-active) {
+    border-color: var(--accent);
+    background: rgba(55, 193, 62, 0.08);
+  }
+
+  .sidebar-list :global(.sp-title) {
+    font-size: 0.84rem;
+    font-weight: bold;
+    color: var(--text-strong);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .sidebar-list :global(.sp-meta) {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .editor-main,
+  .site-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .field-section-head {
+    font-size: 0.76rem;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .field-wide {
+    grid-column: 1 / -1;
+  }
+
+  .field label,
+  .label-row label {
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    font-weight: bold;
+  }
+
+  .label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .field input[type='text'],
+  .field input[type='number'],
+  .field input[type='search'],
+  .field input[type='date'],
+  .field select,
+  .field textarea,
+  .feeds-edit-list :global(input),
+  .feeds-edit-list :global(select) {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 0.86rem;
+  }
+
+  .dirty-pill {
+    padding: 2px 7px;
+    border: 1px solid #f59e0b;
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.12);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+  }
+
+  .sidebar-search {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 0.8rem;
+  }
+
+  .sidebar-search:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .sidebar-cat-filters {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .sidebar-cat-filters .tb-btn {
+    padding: 3px 4px;
+    font-size: 0.68rem;
+    text-align: center;
+  }
+
+  .sidebar-list :global(.wk-home-divider) {
+    padding: 4px 6px;
+    margin: 2px 0;
+    border-top: 1px dashed var(--accent);
+    border-bottom: 1px dashed var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  .sidebar-list :global(.sidebar-order-item.is-dragging) {
+    opacity: 0.45;
+  }
+
+  .sidebar-list :global(.sidebar-order-item.is-drag-over) {
+    border-color: var(--accent);
+  }
+
+  .sidebar-list :global(.drag-handle) {
+    display: flex;
+    align-items: center;
+    padding: 0 3px;
+    color: var(--text-dim);
+    cursor: grab;
+    font-size: 0.78rem;
+    user-select: none;
+  }
+
+  /* Works Live Row Preview */
+  .wk-live-preview {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wk-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .wk-preview-head-left,
+  .wk-preview-head-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .wk-preview-label {
+    font-size: 0.72rem;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .wk-ja-badge {
+    padding: 1px 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+
+  .wk-ja-badge.is-ready {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .wk-write-column {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .wk-panes[data-mode='write'] {
+    grid-template-columns: 1fr;
+  }
+  .wk-panes[data-mode='write'] .wk-preview-pane {
+    display: none;
+  }
+  .wk-panes[data-mode='preview'] {
+    grid-template-columns: 1fr;
+  }
+  .wk-panes[data-mode='preview'] .wk-write-column {
+    display: none;
+  }
+
+  .wk-preview-pane {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    align-self: start;
+  }
+
+  .wk-preview-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .wk-preview-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .wk-preview-stage :global(.wk-prev-block-label) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .wk-preview-stage :global(.wk-slot-pill) {
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    font-size: 0.62rem;
+    color: var(--text-muted);
+  }
+
+  .wk-preview-stage :global(.wk-slot-pill.is-home) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .wk-preview-stage :global(.wk-prev-row) {
+    display: grid;
+    grid-template-columns: minmax(110px, 0.72fr) minmax(0, 1.3fr) 185px;
+    gap: 14px;
+    padding: 14px 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg);
+    align-items: center;
+  }
+
+  .wk-preview-stage :global(.wk-prev-col-media) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .wk-preview-stage :global(.wk-prev-details-link) {
+    align-self: flex-end;
+    font-size: 0.7rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+
+  .wk-preview-stage :global(.wk-prev-row:hover .wk-prev-details-link) {
+    color: var(--accent);
+  }
+
+  .wk-preview-stage :global(.wk-prev-detail-card) {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .wk-preview-stage :global(.wk-prev-detail-hero) {
+    width: 100%;
+    border: 1px solid var(--border-subtle);
+    background: #111114;
+    padding: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    max-height: 240px;
+    overflow: hidden;
+  }
+
+  .wk-preview-stage :global(.wk-prev-detail-hero.is-light-frame) {
+    background: #ffffff;
+  }
+
+  .wk-preview-stage :global(.wk-prev-detail-hero img) {
+    max-width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .wk-preview-stage :global(.wk-prev-detail-head) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .wk-preview-stage :global(.wk-prev-detail-title) {
+    margin: 0;
+    font-size: 1.25rem;
+    color: var(--text-strong);
+  }
+
+  .wk-preview-stage :global(.wk-prev-cat-badge) {
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    font-weight: bold;
+    border: 1px solid var(--accent);
+    background: var(--surface);
+  }
+
+  .wk-preview-stage :global(.wk-prev-lead) {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  .wk-preview-stage :global(.wk-prev-paragraphs p) {
+    margin: 0 0 8px 0;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    color: var(--text);
+  }
+
+  .wk-preview-stage :global(.wk-prev-subhead) {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .wk-preview-stage :global(.wk-prev-bullets) {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  .wk-preview-stage :global(.wk-prev-chips) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .wk-preview-stage :global(.wk-prev-chip) {
+    padding: 2px 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .wk-preview-stage :global(.wk-prev-gal-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+  }
+
+  .wk-preview-stage :global(.wk-prev-gal-item) {
+    border: 1px solid var(--border-subtle);
+    background: #111114;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .wk-preview-stage :global(.wk-prev-gal-item img) {
+    width: 100%;
+    height: 90px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .wk-preview-stage :global(.wk-prev-gal-cap) {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar-list :global(.wk-side-thumb) {
+    width: 44px;
+    height: 32px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-subtle);
+    background: #111114;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.52rem;
+    color: var(--text-dim);
+  }
+
+  .sidebar-list :global(.wk-side-thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .wk-gallery-list :global(.wk-gal-card.is-dragging) {
+    opacity: 0.45;
+    border-color: var(--accent);
+  }
+
+  .wk-gallery-list :global(.wk-dual-badge) {
+    padding: 1px 5px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+  }
+
+  .wk-preview-stage :global(.wk-prev-title) {
+    font-size: 1rem;
+    font-weight: bold;
+    color: var(--text-strong);
+  }
+
+  .wk-preview-stage :global(.wk-prev-row:hover .wk-prev-title) {
+    color: var(--row-accent, var(--accent));
+  }
+
+  .wk-preview-stage :global(.wk-prev-meta) {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .wk-preview-stage :global(.wk-prev-desc) {
+    margin: 0 0 8px;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .wk-preview-stage :global(.wk-prev-stack) {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  .wk-preview-stage :global(.wk-prev-frame) {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--border);
+    background: #111114;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+
+  .wk-preview-stage :global(.wk-prev-row:hover .wk-prev-frame) {
+    border-color: var(--row-accent, var(--accent));
+  }
+
+  .wk-preview-stage :global(.wk-prev-frame.is-light-frame) {
+    background: #fff;
+  }
+
+  .wk-preview-stage :global(.wk-prev-img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+
+  .wk-preview-stage :global(.wk-prev-img.is-contain) {
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .wk-preview-stage :global(.wk-prev-img.is-focus-mid) {
+    object-position: 50% 42%;
+  }
+
+  .wk-preview-stage :global(.wk-prev-dual) {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px;
+    background: #111114;
+  }
+
+  .wk-preview-stage :global(.wk-prev-dual img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* Tech Stack Chips */
+  .stack-chip-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .stack-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .stack-chips :global(.stack-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid var(--accent);
+    background: rgba(55, 193, 62, 0.1);
+    color: var(--text-strong);
+    font-size: 0.76rem;
+  }
+
+  .stack-chips :global(.stack-chip-del) {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0 2px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .stack-chips :global(.stack-chip-del:hover) {
+    color: #f87171;
+  }
+
+  .stack-input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .stack-input-row input {
+    flex: 1;
+  }
+
+  .stack-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .stack-suggestions :global(.stack-sugg-btn) {
+    padding: 2px 7px;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+
+  .stack-suggestions :global(.stack-sugg-btn:hover:not(:disabled)) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Cover dropzone & Gallery cards */
+  .wk-cover-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border: 1px dashed var(--border);
+    background: var(--bg);
+    flex-wrap: wrap;
+  }
+
+  .wk-cover-dropzone.is-drop-active {
+    border-color: var(--accent);
+    background: rgba(55, 193, 62, 0.06);
+  }
+
+  .wk-cover-preview {
+    width: 112px;
+    height: 70px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: #111114;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.62rem;
+    color: var(--text-dim);
+  }
+
+  .wk-cover-preview :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .wk-cover-fields {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .wk-gallery-dropzone {
+    padding: 10px 12px;
+    border: 1px dashed var(--border-hover);
+    background: var(--bg);
+    text-align: center;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+
+  .wk-gallery-dropzone:hover,
+  .wk-gallery-dropzone.is-drop-active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(55, 193, 62, 0.06);
+  }
+
+  .wk-gallery-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wk-gallery-list :global(.wk-gal-card) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    flex-wrap: wrap;
+  }
+
+  .wk-gallery-list :global(.wk-gal-thumb) {
+    width: 84px;
+    height: 54px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-subtle);
+    background: #111114;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    color: var(--text-dim);
+  }
+
+  .wk-gallery-list :global(.wk-gal-thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .wk-gallery-list :global(.wk-gal-inputs) {
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .wk-gallery-list :global(.wk-gal-actions) {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  /* Language visibility inside Works form */
+  #wk-editor-form[data-wk-lang-view='en'] [data-wk-lang-group='ja'],
+  #wk-editor-form[data-wk-lang-view='ja'] [data-wk-lang-group='en'] {
+    display: none;
+  }
+
+  #wk-editor-form[data-wk-lang-view='en'] [data-wk-lang-group='en'],
+  #wk-editor-form[data-wk-lang-view='ja'] [data-wk-lang-group='ja'] {
+    grid-column: 1 / -1;
+  }
+
+  .field textarea {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    resize: vertical;
+  }
+
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .color-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .color-row input[type='color'] {
+    width: 42px;
+    height: 36px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .feeds-edit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .feeds-edit-list :global(.feed-edit-row) {
+    display: grid;
+    grid-template-columns: 96px 100px 70px 1fr 1fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .draft-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .cover-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .cover-input-row input {
+    flex: 1;
+    min-width: 180px;
+  }
+
+  .cover-mini-thumb {
+    width: 64px;
+    height: 36px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+  }
+
+  .cover-mini-thumb :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .tb-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border-subtle);
+    margin: 0 2px;
+  }
+
+  .tb-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .tb-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .tb-btn.is-active {
+    background: var(--text-strong);
+    border-color: var(--text-strong);
+    color: var(--bg);
+  }
+
+  .tb-btn-accent {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .tb-btn-accent:hover {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  .media-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .media-drawer-top {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .media-drop-strip {
+    padding: 14px 12px;
+    border: 1px dashed var(--border-hover);
+    background: var(--bg);
+    text-align: center;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .media-drop-strip:hover,
+  .media-drop-strip.is-drop-active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(55, 193, 62, 0.06);
+  }
+
+  .media-url-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .media-url-row input {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: 0.82rem;
+  }
+
+  #ed-media-url-input,
+  #wk-media-url-input {
+    flex: 2;
+    min-width: 220px;
+  }
+
+  #ed-media-alt-input,
+  #wk-media-alt-input {
+    flex: 1;
+    min-width: 150px;
+  }
+
+  .media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  .media-empty {
+    grid-column: 1 / -1;
+    padding: 18px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg);
+  }
+
+  .media-grid :global(.media-card) {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .media-grid :global(.media-thumb) {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #0c0c0e;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .media-grid :global(.media-thumb img),
+  .media-grid :global(.media-thumb video) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .media-grid :global(.media-kind-badge) {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    padding: 1px 5px;
+    background: rgba(15, 15, 16, 0.88);
+    border: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+  }
+
+  .media-grid :global(.media-audio-label) {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+  }
+
+  .media-grid :global(.media-meta) {
+    padding: 6px 8px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .media-grid :global(.media-name) {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .media-grid :global(.media-size) {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .media-grid :global(.media-actions) {
+    display: flex;
+    gap: 4px;
+    padding: 4px 8px 8px;
+  }
+
+  .media-grid :global(.media-act-btn) {
+    flex: 1;
+    padding: 3px 5px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .media-grid :global(.media-act-btn:hover) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .media-grid :global(.media-act-del) {
+    flex: 0 0 auto;
+    padding: 3px 7px;
+  }
+
+  .media-grid :global(.media-act-del:hover) {
+    border-color: #dc2626;
+    background: #dc2626;
+    color: #fff;
+  }
+
+  .md-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+
+  .toolbar-buttons,
+  .pane-modes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .md-panes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .md-panes[data-mode='write'] {
+    grid-template-columns: 1fr;
+  }
+  .md-panes[data-mode='write'] .md-preview-pane {
+    display: none;
+  }
+  .md-panes[data-mode='preview'] {
+    grid-template-columns: 1fr;
+  }
+  .md-panes[data-mode='preview'] .md-write-pane {
+    display: none;
+  }
+
+  .md-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 460px;
+    padding: 14px;
+  }
+
+  .md-write-pane.is-drop-active {
+    border-color: var(--accent);
+    background: rgba(55, 193, 62, 0.05);
+  }
+
+  .pane-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .pane-hint {
+    font-size: 0.64rem;
+    color: var(--text-dim);
+  }
+
+  #ed-body {
+    flex: 1;
+    width: 100%;
+    min-height: 410px;
+    resize: vertical;
+    border: none;
+    background: transparent;
+    color: var(--text-strong);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.88rem;
+    line-height: 1.7;
+  }
+
+  #ed-body:focus {
+    outline: none;
+  }
+
+  .preview-header {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .preview-header h2 {
+    margin: 0 0 6px 0;
+    font-size: 1.4rem;
+    color: var(--text-strong);
+    text-transform: none;
+  }
+
+  .preview-header p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+
+  .preview-cover {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .preview-cover :global(img) {
+    display: block;
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
+  }
+
+  .preview-body {
+    font-size: 0.94rem;
+    line-height: 1.8;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .preview-body :global(h2) {
+    font-size: 1.2rem;
+    color: var(--text-strong);
+    margin: 22px 0 8px 0;
+    text-transform: none;
+  }
+
+  .preview-body :global(h3) {
+    font-size: 1.05rem;
+    color: var(--text-strong);
+    margin: 18px 0 6px 0;
+  }
+
+  .preview-body :global(p) {
+    margin: 0 0 12px 0;
+  }
+
+  .preview-body :global(pre) {
+    padding: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    overflow-x: auto;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.82rem;
+  }
+
+  .preview-body :global(code) {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.84rem;
+    background: var(--bg);
+    border: 1px solid var(--border-subtle);
+    padding: 1px 5px;
+  }
+
+  .preview-body :global(pre code) {
+    border: none;
+    padding: 0;
+  }
+
+  .preview-body :global(blockquote) {
+    margin: 12px 0;
+    padding: 8px 14px;
+    border-left: 2px solid var(--accent);
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .preview-body :global(a) {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .preview-body :global(img),
+  .preview-body :global(video) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 14px 0;
+    border: 1px solid var(--border);
+  }
+
+  .preview-body :global(audio) {
+    display: block;
+    width: 100%;
+    margin: 14px 0;
+  }
+
+  @media (max-width: 960px) {
+    .editor-workspace,
+    .md-panes,
+    .meta-grid,
+    .wk-preview-stage :global(.wk-prev-row) {
+      grid-template-columns: 1fr;
+    }
+
+    .wk-preview-pane {
+      position: static;
+      max-height: none;
+    }
+
+    .feeds-edit-list :global(.feed-edit-row) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { apiJson, type AdminContext, type StatusState } from '../scripts/admin/shared';
+  import { initBlogTab } from '../scripts/admin/blogTab';
+  import { initWorksTab } from '../scripts/admin/worksTab';
+  import { initPublicationsTab } from '../scripts/admin/publicationsTab';
+  import { initSiteTab } from '../scripts/admin/siteTab';
+
+  type TabId = 'blog' | 'works' | 'publications' | 'site';
+
+  let activeTab: TabId = 'blog';
+  const savers: Partial<Record<TabId, () => Promise<void>>> = {};
+  let keydownBound = false;
+
+  function initAdminDashboard() {
+    const root = document.querySelector<HTMLElement>('[data-admin-root]');
+    if (!root || root.dataset.bound === '1') return;
+    root.dataset.bound = '1';
+
+    const isDev = root.dataset.isDev === 'true';
+    const dataEl = document.getElementById('admin-bootstrap');
+    const bootstrap = dataEl ? JSON.parse(dataEl.textContent || '{}') : {};
+
+    const elStatus = document.getElementById('ed-status');
+    const elGitToggleBtn = document.getElementById('ed-git-toggle-btn');
+    const elGitBadge = document.getElementById('ed-git-badge');
+    const elGitDrawer = document.getElementById('ed-git-drawer');
+    const elGitStatusText = document.getElementById('ed-git-status-text');
+    const elGitChanges = document.getElementById('ed-git-changes');
+    const elGitMessage = document.getElementById('ed-git-message') as HTMLInputElement | null;
+    const elGitPushCheck = document.getElementById('ed-git-push-check') as HTMLInputElement | null;
+    const elGitPublishBtn = document.getElementById('ed-git-publish-btn') as HTMLButtonElement | null;
+    const elGitLog = document.getElementById('ed-git-log');
+
+    const setStatus = (msg: string, state: StatusState = 'idle') => {
+      if (!elStatus) return;
+      elStatus.textContent = msg;
+      elStatus.classList.remove('is-ok', 'is-error');
+      if (state === 'ok') elStatus.classList.add('is-ok');
+      if (state === 'error') elStatus.classList.add('is-error');
+    };
+
+    const refreshGitStatus = async (suggestedMessage?: string) => {
+      if (suggestedMessage && elGitMessage) {
+        elGitMessage.value = suggestedMessage;
+      }
+      if (!isDev) return;
+      try {
+        const data = await apiJson<{ branch: string; changes: string[] }>('/__admin-api/git');
+        const count = Array.isArray(data.changes) ? data.changes.length : 0;
+        if (elGitBadge) elGitBadge.textContent = count > 0 ? `(${count})` : '';
+        if (elGitStatusText) {
+          elGitStatusText.textContent =
+            count > 0
+              ? `Branch: ${data.branch} · ${count} uncommitted file(s)`
+              : `Branch: ${data.branch} · Working tree clean for admin-managed paths`;
+        }
+        if (elGitChanges) {
+          if (count > 0) {
+            elGitChanges.classList.remove('is-hidden');
+            elGitChanges.textContent = data.changes.join('\n');
+          } else {
+            elGitChanges.classList.add('is-hidden');
+            elGitChanges.textContent = '';
+          }
+        }
+      } catch {
+        // Ignore offline errors
+      }
+    };
+
+    const ctx: AdminContext = { isDev, setStatus, refreshGitStatus };
+
+    const worksCtrl = initWorksTab(ctx, bootstrap.works || [], {
+      homeLimit: bootstrap.site?.worksMaxVisible ?? 6,
+    });
+    savers.blog = initBlogTab(ctx, bootstrap.posts || []).save;
+    savers.works = worksCtrl.save;
+    savers.publications = initPublicationsTab(ctx, bootstrap.publications || []).save;
+    savers.site = initSiteTab(ctx, bootstrap.site || {}, {
+      onWorksMaxVisibleChange: (limit) => worksCtrl.setHomeLimit(limit),
+    }).save;
+
+    const tabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-admin-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-admin-panel]'));
+
+    const switchTab = (next: TabId) => {
+      activeTab = next;
+      tabBtns.forEach((b) => {
+        const active = b.dataset.adminTab === next;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      panels.forEach((p) => {
+        p.classList.toggle('is-hidden', p.dataset.adminPanel !== next);
+      });
+    };
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = btn.dataset.adminTab as TabId | undefined;
+        if (t) switchTab(t);
+      });
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const reqTab = params.get('tab');
+    if (reqTab === 'works' || reqTab === 'publications' || reqTab === 'site' || reqTab === 'blog') {
+      switchTab(reqTab);
+    }
+
+    elGitToggleBtn?.addEventListener('click', () => {
+      const willOpen = elGitDrawer?.classList.contains('is-hidden') ?? false;
+      elGitDrawer?.classList.toggle('is-hidden', !willOpen);
+      elGitToggleBtn.classList.toggle('active', willOpen);
+      elGitToggleBtn.setAttribute('aria-expanded', String(willOpen));
+      if (willOpen) refreshGitStatus();
+    });
+
+    elGitPublishBtn?.addEventListener('click', async () => {
+      if (!isDev || !elGitPublishBtn) return;
+      const push = elGitPushCheck ? elGitPushCheck.checked : true;
+      const message = (elGitMessage?.value || '').trim() || 'content: update site content via admin';
+
+      elGitPublishBtn.disabled = true;
+      setStatus(push ? 'Committing & pushing changes...' : 'Committing changes...');
+      if (elGitLog) {
+        elGitLog.classList.remove('is-hidden');
+        elGitLog.textContent = 'Running git publish...';
+      }
+
+      try {
+        const res = await apiJson<{ committed: boolean; pushed: boolean; logs: string[] }>(
+          '/__admin-api/git',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, push }),
+          }
+        );
+        if (elGitLog && Array.isArray(res.logs)) {
+          elGitLog.textContent = res.logs.join('\n');
+        }
+        await refreshGitStatus();
+        setStatus(
+          res.pushed
+            ? 'Committed and pushed admin changes to remote.'
+            : res.committed
+              ? 'Committed admin changes locally.'
+              : 'No new admin changes to commit.',
+          'ok'
+        );
+      } catch (err) {
+        const msg = (err as Error).message;
+        if (elGitLog) elGitLog.textContent = `Error: ${msg}`;
+        setStatus(`Git publish error: ${msg}`, 'error');
+      } finally {
+        elGitPublishBtn.disabled = false;
+      }
+    });
+
+    if (!keydownBound) {
+      keydownBound = true;
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+          if (!document.querySelector('[data-admin-root]')) return;
+          e.preventDefault();
+          savers[activeTab]?.();
+        }
+      });
+    }
+
+    refreshGitStatus();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAdminDashboard, { once: true });
+  } else {
+    initAdminDashboard();
+  }
+  document.addEventListener('astro:page-load', initAdminDashboard);
+</script>

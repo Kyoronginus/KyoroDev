@@ -1,68 +1,153 @@
 ---
-// Direct dark-mode port of Kyororoom/src/components/works/WorksGallery.astro
-// with Astro View Transition shared-element morphing into /works/[slug]
+// Horizontal 3-column editorial Works list capped to max 6 on home,
+// matching Blog's header / filter / showing-count / VIEW ALL pattern.
 import { projects, projectCategories } from '../data/projects';
+import { siteConfig } from '../config/site';
+
+interface Props {
+  maxVisible?: number;
+}
+
+const { maxVisible = siteConfig.worksMaxVisible ?? 6 } = Astro.props;
 
 const countForCategory = (cat: string) =>
   cat === 'all' ? projects.length : projects.filter((p) => p.category === cat).length;
 ---
 
-<section id="works">
+<section id="works" data-works-section data-max-visible={String(maxVisible)}>
   <h1>WORKS</h1>
 
   <div class="works-container">
     <!-- Filter Bar -->
-    <div class="works-filter-bar" role="tablist" aria-label="Works Filter">
-      {projectCategories.map((cat) => (
-        <button
-          type="button"
-          class={`works-filter-btn ${cat.id === 'all' ? 'active' : ''}`}
-          data-filter={cat.id}
-          role="tab"
-          aria-selected={cat.id === 'all' ? 'true' : 'false'}
-        >
-          {cat.label} <span class="filter-count">({countForCategory(cat.id)})</span>
-        </button>
-      ))}
+    <div class="section-filter-bar" role="tablist" aria-label="Works Filter">
+      {projectCategories.map((cat) => {
+        const count = countForCategory(cat.id);
+        return (
+          <button
+            type="button"
+            class={`section-filter-btn ${cat.id === 'all' ? 'active' : ''}`}
+            data-works-filter={cat.id}
+            role="tab"
+            aria-selected={cat.id === 'all' ? 'true' : 'false'}
+            disabled={count === 0}
+          >
+            {cat.label} <span class="filter-count">({count})</span>
+          </button>
+        );
+      })}
     </div>
 
-    <!-- Works Grid -->
-    <div class="works-grid">
-      {projects.map((work) => (
-        <a
-          href={`/works/${work.id}`}
-          class="work-card"
-          style={`--card-accent: ${work.accentColor};`}
-          data-category={work.category}
-          aria-label={work.title}
-        >
-          <div class="work-image-wrapper" transition:name={`project-cover-${work.id}`}>
-            <img
-              src={work.cover}
-              alt={work.coverAlt}
-              width="600"
-              height="450"
-              loading="lazy"
-              decoding="async"
-              class={`work-thumb ${work.coverFit === 'contain' ? 'is-contain' : ''}`}
-            />
-          </div>
-          <div class="work-card-info">
-            <div class="work-card-top">
-              <span class="work-card-title" transition:name={`project-title-${work.id}`}>
+    <!-- Horizontal 3-Column Works List (capped to maxVisible on Home) -->
+    <div class="works-list">
+      {projects.map((work, index) => {
+        const isDual = work.previewMode === 'dual' && work.gallery && work.gallery.length > 0;
+
+        return (
+          <article
+            class={`work-row ${index >= maxVisible ? 'is-hidden' : ''}`}
+            style={`--row-accent: ${work.accentColor};`}
+            data-category={work.category}
+          >
+            <!-- Column 1: Title & Category/Year -->
+            <div class="work-col-title">
+              <a
+                href={`/works/${work.id}`}
+                class="work-row-title"
+                transition:name={`project-title-${work.id}`}
+              >
                 {work.title}
+              </a>
+              <span class="work-row-meta">
+                {work.categoryLabel.toUpperCase()} · {work.year}
               </span>
-              <span class="work-card-category">{work.categoryLabel}</span>
             </div>
-            <span class="work-card-summary">{work.summary}</span>
-            <span class="work-card-stack">{work.stack.slice(0, 3).join(' · ')}</span>
-          </div>
-        </a>
-      ))}
+
+            <!-- Column 2: Full Description & Stack -->
+            <div class="work-col-body">
+              <p class="work-row-desc" data-lang-only="en">{work.description[0]}</p>
+              <p class="work-row-desc" data-lang-only="ja">
+                {work.descriptionJa?.[0] || work.description[0]}
+              </p>
+
+              <div class="work-row-foot">
+                <span class="work-row-stack">
+                  Stack — {work.stack.join(' · ')}
+                </span>
+              </div>
+            </div>
+
+            <!-- Column 3: Right-Side 16:10 Preview Frame + Clickable Details Text -->
+            <div class="work-col-media">
+              <a
+                href={`/works/${work.id}`}
+                class={`work-preview-link ${
+                  work.previewMode === 'contain-light' ? 'is-light-frame' : ''
+                } ${isDual ? 'is-dual-frame' : ''}`}
+                transition:name={`project-cover-${work.id}`}
+                aria-label={`View ${work.title} details`}
+              >
+                {isDual ? (
+                  <div class="dual-preview-grid">
+                    <img
+                      src={work.cover}
+                      alt={work.coverAlt}
+                      loading="lazy"
+                      decoding="async"
+                      class="dual-thumb"
+                    />
+                    <img
+                      src={work.gallery![0].src}
+                      alt={work.gallery![0].alt}
+                      loading="lazy"
+                      decoding="async"
+                      class="dual-thumb"
+                    />
+                  </div>
+                ) : (
+                  <img
+                    src={work.cover}
+                    alt={work.coverAlt}
+                    width="640"
+                    height="400"
+                    loading="lazy"
+                    decoding="async"
+                    class={`work-preview-img ${
+                      work.previewMode === 'contain-light'
+                        ? 'is-contain'
+                        : work.previewMode === 'focus-mid'
+                          ? 'is-focus-mid'
+                          : ''
+                    }`}
+                  />
+                )}
+              </a>
+
+              <a href={`/works/${work.id}`} class="work-detail-link">
+                <span data-lang-only="en">DETAILS</span>
+                <span data-lang-only="ja">詳細を見る</span>
+                <span class="detail-arrow" aria-hidden="true">-&gt;</span>
+              </a>
+            </div>
+          </article>
+        );
+      })}
     </div>
 
     <div class="works-empty is-hidden" id="works-empty-state">
-      No projects found in this category.
+      <span data-lang-only="en">No projects found in this category.</span>
+      <span data-lang-only="ja">このカテゴリのプロジェクトはありません。</span>
+    </div>
+
+    <div class="section-bottom">
+      <span class="section-hint" data-works-showing-hint>
+        Showing {Math.min(projects.length, maxVisible)} of {projects.length} works
+      </span>
+      <div class="view-more">
+        <a href="/works">
+          <span data-lang-only="en">VIEW ALL WORKS -&gt;</span>
+          <span data-lang-only="ja">すべての制作を見る -&gt;</span>
+        </a>
+      </div>
     </div>
   </div>
 </section>
@@ -74,85 +159,159 @@ const countForCategory = (cat: string) =>
 
   .works-container {
     width: 100%;
-    margin-top: 10px;
+    margin-top: 6px;
   }
 
-  .works-filter-bar {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-  }
-
-  .works-filter-btn {
-    padding: 6px 14px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: bold;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    color: var(--text);
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    text-decoration: none;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  }
-
-  .works-filter-btn:hover {
-    background-color: var(--accent);
-    color: var(--accent-contrast);
-    border-color: var(--accent);
-  }
-
-  .works-filter-btn.active {
-    background-color: var(--text-strong);
-    color: var(--bg);
-    border-color: var(--text-strong);
-  }
-
-  .filter-count {
-    font-size: 0.75rem;
-    opacity: 0.8;
-  }
-
-  .works-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-  }
-
-  .work-card {
+  /* 3-Column Horizontal Editorial List */
+  .works-list {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    text-decoration: none;
-    color: inherit;
-    overflow: hidden;
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    border-top: 1px solid var(--border);
   }
 
-  .work-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--card-accent, var(--accent));
+  .work-row {
+    display: grid;
+    grid-template-columns: minmax(170px, 0.78fr) minmax(0, 1.35fr) clamp(260px, 29vw, 370px);
+    gap: 28px;
+    padding: 26px 8px;
+    border-bottom: 1px solid var(--border-subtle);
+    align-items: stretch;
+    transition: background-color 0.2s ease;
+  }
+
+  .work-row:hover {
+    background-color: rgba(255, 255, 255, 0.02);
   }
 
   .is-hidden {
     display: none !important;
   }
 
-  .work-image-wrapper {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    overflow: hidden;
-    background-color: #111114;
+  /* Column 1: Title */
+  .work-col-title {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 2px;
   }
 
-  .work-thumb {
+  .work-row-title {
+    font-size: 1.18rem;
+    font-weight: bold;
+    line-height: 1.3;
+    color: var(--text-strong);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .work-row:hover .work-row-title {
+    color: var(--accent);
+  }
+
+  .work-row-meta {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Column 2: Description + Stack */
+  .work-col-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .work-row-desc {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.72;
+    color: var(--text-muted);
+    max-width: 52ch;
+  }
+
+  .work-row-foot {
+    margin-top: auto;
+    width: 100%;
+    padding-top: 10px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .work-row-stack {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    letter-spacing: 0.02em;
+  }
+
+  /* Column 3: Preview Image + Bottom Clickable Details Link */
+  .work-col-media {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-self: center;
+    width: 100%;
+  }
+
+  .work-detail-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-end;
+    padding: 2px 0;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .work-detail-link:hover,
+  .work-row:hover .work-detail-link {
+    color: var(--accent);
+  }
+
+  .work-detail-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .detail-arrow {
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .work-detail-link:hover .detail-arrow,
+  .work-row:hover .detail-arrow {
+    transform: translateX(4px);
+  }
+
+  .work-preview-link {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--border);
+    background-color: #111114;
+    overflow: hidden;
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .work-preview-link.is-light-frame {
+    background-color: #ffffff;
+  }
+
+  .work-row:hover .work-preview-link {
+    border-color: var(--row-accent, var(--accent));
+    transform: translateY(-2px);
+  }
+
+  .work-preview-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -161,67 +320,42 @@ const countForCategory = (cat: string) =>
     transition: transform 0.35s ease;
   }
 
-  .work-thumb.is-contain {
+  .work-preview-img.is-contain {
     object-fit: contain;
     object-position: center;
-    padding: 8px;
   }
 
-  .work-card:hover .work-thumb {
-    transform: scale(1.04);
+  .work-preview-img.is-focus-mid {
+    object-fit: cover;
+    object-position: 50% 42%;
   }
 
-  .work-card-info {
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    background: var(--surface);
-    border-top: 1px solid var(--border-subtle);
-    flex: 1;
+  .work-row:hover .work-preview-img {
+    transform: scale(1.03);
   }
 
-  .work-card-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+  /* Dual side-by-side layout for portrait iOS screens (Bangunin, JASTIP!) */
+  .dual-preview-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+    padding: 8px;
+    background-color: #111114;
   }
 
-  .work-card-title {
-    font-weight: bold;
-    font-size: 0.95rem;
-    line-height: 1.3;
-    color: var(--text-strong);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .dual-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+    transition: transform 0.35s ease;
   }
 
-  .work-card-category {
-    font-size: 0.72rem;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    flex-shrink: 0;
-  }
-
-  .work-card-summary {
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: var(--text-muted);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .work-card-stack {
-    margin-top: auto;
-    padding-top: 6px;
-    font-size: 0.72rem;
-    color: var(--text-dim);
-    border-top: 1px solid var(--border-subtle);
+  .work-row:hover .dual-thumb {
+    transform: scale(1.03);
   }
 
   .works-empty {
@@ -233,62 +367,143 @@ const countForCategory = (cat: string) =>
     margin-top: 10px;
   }
 
-  @media (max-width: 1100px) {
-    .works-grid {
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
+  @media (max-width: 960px) {
+    .work-row {
+      grid-template-columns: minmax(0, 1fr) 260px;
+      gap: 16px 20px;
+    }
+
+    .work-col-title {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .work-col-body {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .work-col-media {
+      grid-column: 2;
+      grid-row: 1 / 3;
     }
   }
 
-  @media (max-width: 768px) {
-    .works-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-  }
-
-  @media (max-width: 520px) {
-    .works-grid {
+  @media (max-width: 680px) {
+    .work-row {
       grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 20px 2px;
     }
+
+    .work-col-title,
+    .work-col-body,
+    .work-col-media {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    .work-col-media {
+      order: -1;
+    }
+  }
+
+  .admin-entry-btn {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 </style>
 
 <script>
+  import { getLang } from '../scripts/lang';
+
+  let activeRefreshWorksHint: (() => void) | null = null;
+  let worksLangBound = false;
+
   function initWorksFilter() {
+    const section = document.querySelector<HTMLElement>('[data-works-section]');
+    if (!section || section.dataset.bound === '1') return;
+    section.dataset.bound = '1';
+
+    const maxVisible = Number(section.dataset.maxVisible || '6');
     const filterButtons = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.works-filter-bar .works-filter-btn')
+      section.querySelectorAll<HTMLButtonElement>('[data-works-filter]')
     );
-    const workCards = Array.from(document.querySelectorAll<HTMLElement>('.work-card'));
+    const workRows = Array.from(section.querySelectorAll<HTMLElement>('.work-row'));
     const emptyState = document.getElementById('works-empty-state');
+    const hintEl = section.querySelector<HTMLElement>('[data-works-showing-hint]');
 
     if (!filterButtons.length) return;
 
+    let currentSelected = 'all';
+    let lastMatchedTotal = 0;
+    let lastShownCount = 0;
+
+    const updateHint = () => {
+      if (!hintEl) return;
+      if (getLang() === 'ja') {
+        const catLabel =
+          currentSelected === 'all' ? '制作' : `${currentSelected.toUpperCase()}作品`;
+        hintEl.textContent = `全${lastMatchedTotal}件の${catLabel}中 ${lastShownCount}件を表示`;
+      } else {
+        hintEl.textContent = `Showing ${lastShownCount} of ${lastMatchedTotal} ${
+          currentSelected === 'all' ? '' : `${currentSelected} `
+        }works`;
+      }
+    };
+
     function applyFilter(selectedFilter: string) {
+      currentSelected = selectedFilter;
       filterButtons.forEach((b) => {
-        const isActive = (b.dataset.filter || 'all') === selectedFilter;
+        const isActive = (b.dataset.worksFilter || 'all') === selectedFilter;
         b.classList.toggle('active', isActive);
         b.setAttribute('aria-selected', String(isActive));
       });
 
-      let visibleCount = 0;
-      workCards.forEach((card) => {
-        const match = selectedFilter === 'all' || card.dataset.category === selectedFilter;
-        card.classList.toggle('is-hidden', !match);
-        if (match) visibleCount++;
+      let matchedTotal = 0;
+      let shownCount = 0;
+      workRows.forEach((row) => {
+        const match = selectedFilter === 'all' || row.dataset.category === selectedFilter;
+        if (match) {
+          matchedTotal++;
+          const withinLimit = shownCount < maxVisible;
+          row.classList.toggle('is-hidden', !withinLimit);
+          if (withinLimit) shownCount++;
+        } else {
+          row.classList.add('is-hidden');
+        }
       });
 
+      lastMatchedTotal = matchedTotal;
+      lastShownCount = shownCount;
+      updateHint();
+
       if (emptyState) {
-        emptyState.classList.toggle('is-hidden', visibleCount > 0);
+        emptyState.classList.toggle('is-hidden', shownCount > 0);
       }
     }
 
     filterButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        applyFilter(btn.dataset.filter || 'all');
+        applyFilter(btn.dataset.worksFilter || 'all');
       });
     });
+
+    activeRefreshWorksHint = updateHint;
+    if (!worksLangBound) {
+      worksLangBound = true;
+      window.addEventListener('kyorodev:lang-change', () => {
+        activeRefreshWorksHint?.();
+      });
+    }
+
+    applyFilter('all');
   }
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWorksFilter, { once: true });
+  } else {
+    initWorksFilter();
+  }
   document.addEventListener('astro:page-load', initWorksFilter);
 </script>

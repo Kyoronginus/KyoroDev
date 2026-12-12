@@ -9,23 +9,26 @@ import { siteConfig } from '../config/site';
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
 const {
   title = siteConfig.title,
   description = siteConfig.description,
+  noindex = false,
 } = Astro.props;
 
 const canonicalUrl = new URL(Astro.url.pathname, `https://${siteConfig.domain}`).href;
 ---
 
 <!doctype html>
-<html lang="ja">
+<html lang="en" data-lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/webp" href="/assets/icondev.webp" />
     <link rel="apple-touch-icon" href="/assets/icondev.webp" />
@@ -40,13 +43,28 @@ const canonicalUrl = new URL(Astro.url.pathname, `https://${siteConfig.domain}`)
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Mono:wght@400;500;700&display=swap"
     />
+    <script is:inline>
+      try {
+        var saved = localStorage.getItem('kyorodev_lang');
+        var lang = saved === 'ja' ? 'ja' : 'en';
+        document.documentElement.dataset.lang = lang;
+        document.documentElement.lang = lang;
+      } catch (e) {}
+    </script>
     <ClientRouter />
   </head>
   <body id="home">
     <MorphingTopo />
     <Navbar />
     <slot />
+
+    <script>
+      import { initInertiaScroll } from '../scripts/inertiaScroll';
+      import { initLangToggle } from '../scripts/lang';
+      initLangToggle();
+      initInertiaScroll();
+    </script>
   </body>
 </html>
