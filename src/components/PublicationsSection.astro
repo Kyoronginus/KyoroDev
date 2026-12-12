@@ -1,0 +1,161 @@
+---
+import { publications } from '../data/publications';
+---
+
+<section id="publications">
+  <h1>PUBLICATIONS</h1>
+
+  <div class="pub-list">
+    {publications.map((pub) => (
+      <article class="pub-card widget">
+        <div class="pub-top">
+          <div class="pub-badges">
+            <span class="pub-badge pub-badge-ieee">{pub.publisher}</span>
+            <span class="pub-badge">{pub.venue}</span>
+            <span class="pub-role">{pub.role}</span>
+          </div>
+          <span class="pub-year">{pub.year}</span>
+        </div>
+
+        <h3 class="pub-title">
+          {pub.url ? (
+            <a href={pub.url} target="_blank" rel="noopener noreferrer">
+              {pub.title} ↗
+            </a>
+          ) : (
+            pub.title
+          )}
+        </h3>
+
+        <div class="pub-venue-full">{pub.venueFull}</div>
+
+        <p class="pub-summary">{pub.summary}</p>
+
+        <div class="pub-tags">
+          {pub.tags.map((tag) => (
+            <span class="pub-tag">{tag}</span>
+          ))}
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  #publications {
+    margin-bottom: 56px;
+  }
+
+  .pub-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 10px;
+  }
+
+  .pub-card {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .pub-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .pub-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pub-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pub-badge {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .pub-badge-ieee {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .pub-role {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .pub-year {
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  .pub-title {
+    margin: 2px 0 0 0;
+    font-size: 1.05rem;
+    line-height: 1.45;
+    color: var(--text-strong);
+  }
+
+  .pub-title a {
+    text-decoration: none;
+  }
+
+  .pub-title a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .pub-venue-full {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  .pub-summary {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+    flex: 1;
+  }
+
+  .pub-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .pub-tag {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg);
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 860px) {
+    .pub-list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

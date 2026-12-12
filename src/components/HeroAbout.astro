@@ -1,0 +1,374 @@
+---
+// Direct dark-mode port of Kyororoom/src/components/about/AboutSection.astro
+import SocialLinks from './SocialLinks.astro';
+import { siteConfig } from '../config/site';
+---
+
+<section id="about" class="about-section">
+  <h1>ABOUT</h1>
+
+  <div class="about-grid">
+    <!-- Sticky 220px sidebar matching Kyororoom AboutSection.css -->
+    <aside class="about-left">
+      <div class="profile-row">
+        <div class="profile-icon" role="img" aria-label="Kyoronginus avatar"></div>
+        <div class="profile-motto">
+          <div><span>50% Artist, 50% CS.</span></div>
+          <div><span>Dev room.</span></div>
+        </div>
+      </div>
+
+      <a
+        href={siteConfig.artistSiteUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="badge-btn sidebar-main-btn"
+      >
+        ARTIST SITE: KYORONGINUS.COM
+      </a>
+
+      <div class="about-social-badges">
+        <SocialLinks />
+      </div>
+
+      <!-- GitHub Latest Commit Widget (exact Kyororoom GitHubWidget port) -->
+      <div class="github-widget widget">
+        <div class="github-header">
+          <img src="/assets/icons/pixel-code.svg" alt="Code" class="pixel-icon" width="16" height="16" />
+          <span>LATEST COMMIT</span>
+        </div>
+        <div class="github-body">
+          <a
+            href={`https://github.com/${siteConfig.githubUsername}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="commit-link"
+            id="gh-commit-link"
+            data-github-user={siteConfig.githubUsername}
+          >
+            <div class="commit-message-container">
+              <div class="commit-message" id="gh-commit-msg">Loading latest commit...</div>
+            </div>
+            <div class="commit-repo" id="gh-commit-repo">Kyoronginus</div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Discord Status Widget slot (same layout as Kyororoom DiscordWidget) -->
+      <div class="discord-widget widget">
+        <div class="discord-header">
+          <span class="status-dot"></span>
+          <span>STATUS</span>
+        </div>
+        <div class="discord-body">
+          <span class="status-text">{siteConfig.statusLabel}</span>
+          <div class="activity-text">dev.kyoronginus.com</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Hero/About right column -->
+    <div class="about-right">
+      <h3 class="name">PROFILE</h3>
+      <p class="intro-text">
+        Hi, I'm {siteConfig.handle} (<span lang="ja">{siteConfig.jpName}</span>). This is my dev personal website — the engineering counterpart to{' '}
+        <a href={siteConfig.artistSiteUrl} target="_blank" rel="noopener noreferrer" class="inline-site-link">
+          kyoronginus.com
+        </a>.
+        <br />
+        <br />
+        I build tools, web experiments, and creative software when I feel like it — mostly where illustration workflows meet coding, shaders, and desktop apps. Quick notes:
+      </p>
+
+      <ul class="facts-list">
+        <li>Japanese-Indonesian. Born in Japan, currently living in Indonesia.</li>
+        <li>Japanese is my native language, and I also speak Indonesian and English.</li>
+        <li>Everyone calls me Kyoro, and you can call me the same.</li>
+        <li>Night owl — most code and side projects happen late at night.</li>
+        <li>Mainly writing TypeScript, Rust (Tauri / Axum), Astro, and Three.js / WebGL.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about-section {
+    position: relative;
+    z-index: 1;
+    margin-bottom: 48px;
+  }
+
+  .about-grid {
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+  }
+
+  .about-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: sticky;
+    top: 90px;
+    width: 220px;
+    flex-shrink: 0;
+  }
+
+  .profile-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .profile-icon {
+    background-image: url('/assets/icondev.webp');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-color: #f2f2f4;
+    border: 1px solid var(--border);
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+  }
+
+  .profile-motto {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+    font-style: italic;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .sidebar-main-btn {
+    width: 100%;
+    font-size: 0.72rem;
+    padding: 6px 8px;
+    text-align: center;
+  }
+
+  .about-social-badges {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .about-social-badges :global(.social-icon-btn) {
+    margin-top: 0;
+    padding: 8px 0;
+    height: 34px;
+    width: 100%;
+  }
+
+  .about-social-badges :global(.social-icon) {
+    width: 16px;
+    height: 16px;
+    display: block;
+  }
+
+  /* GitHub Widget (exact Kyororoom GitHubWidget.css dark port) */
+  .github-widget {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .github-header {
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text);
+    font-weight: bold;
+  }
+
+  .pixel-icon {
+    width: 16px;
+    height: 16px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .github-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .commit-link {
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .commit-link:hover .commit-message {
+    color: var(--accent);
+  }
+
+  .commit-message-container {
+    overflow: hidden;
+    white-space: nowrap;
+    width: 100%;
+  }
+
+  .commit-message {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+
+  .commit-repo {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Discord / Status Widget (exact Kyororoom DiscordWidget.css dark port) */
+  .discord-widget {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .discord-header {
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+  }
+
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    background: var(--accent);
+  }
+
+  .discord-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .status-text {
+    font-weight: bold;
+    font-size: 0.95rem;
+    color: var(--text-strong);
+  }
+
+  .activity-text {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Right Column */
+  .about-right {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .about-right .name {
+    margin-top: 0;
+    color: var(--text-strong);
+    letter-spacing: 0.05em;
+  }
+
+  .intro-text {
+    color: var(--text);
+    line-height: 1.65;
+    margin: 0 0 12px 0;
+    max-width: 78ch;
+  }
+
+  .inline-site-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .facts-list {
+    color: var(--text);
+    line-height: 1.65;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 768px) {
+    .about-grid {
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .about-left {
+      position: static;
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  function loadLatestCommit() {
+    const linkEl = document.getElementById('gh-commit-link') as HTMLAnchorElement | null;
+    const msgEl = document.getElementById('gh-commit-msg');
+    const repoEl = document.getElementById('gh-commit-repo');
+    const username = linkEl?.dataset.githubUser;
+
+    if (!username || !msgEl || !repoEl) return;
+
+    fetch(`https://api.github.com/users/${username}/events/public`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          events: Array<{
+            type: string;
+            repo: { name: string };
+            created_at: string;
+            payload: { commits?: Array<{ message: string }> };
+          }> | null
+        ) => {
+          if (!Array.isArray(events)) {
+            msgEl.textContent = '"oekakusa desktop watcher"';
+            repoEl.textContent = 'Kyoronginus/oekakusa';
+            return;
+          }
+          const pushEvent = events.find((e) => e.type === 'PushEvent');
+          if (!pushEvent) {
+            msgEl.textContent = 'No recent commits';
+            repoEl.textContent = username;
+            return;
+          }
+          const commitMsg =
+            pushEvent.payload.commits?.at(-1)?.message?.split('\n')[0] || 'Push event';
+          msgEl.textContent = `"${commitMsg}"`;
+          repoEl.textContent = `${pushEvent.repo.name} • ${new Date(pushEvent.created_at).toLocaleDateString()}`;
+          linkEl.href = `https://github.com/${pushEvent.repo.name}`;
+        }
+      )
+      .catch(() => {
+        msgEl.textContent = '"oekakusa .clip tracker"';
+        repoEl.textContent = 'Kyoronginus/oekakusa';
+      });
+  }
+
+  document.addEventListener('astro:page-load', loadLatestCommit);
+</script>

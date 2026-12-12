@@ -1,0 +1,382 @@
+---
+// Editorial full-viewport Hero replicating the uploaded reference composition
+// in Kyororoom's dark monochrome + #37c13e aesthetic:
+// - Background static giant "Portfolio" display text
+// - Foreground interactive Three.js 3D letter models ("DEVDEV" temporary)
+// - Scattered section preview windows ("Profile ->", "Works ->", "Blog ->")
+// - Bottom-left title & GitHub link block
+import { siteConfig } from '../config/site';
+---
+
+<section class="hero-stage" data-hero-stage aria-label="Hero showcase">
+  <!-- Background giant static display text ("Portfolio") -->
+  <div class="hero-bg-word" aria-hidden="true">Portfolio</div>
+
+  <!-- Foreground interactive Three.js 3D letters ("DEVDEV") -->
+  <canvas
+    class="hero-3d-canvas"
+    data-hero-canvas
+    aria-label="Interactive 3D letters spelling DEVDEV"
+  ></canvas>
+
+  <!-- Scattered Window 1: Top-Left (Profile / About ->) -->
+  <a href="#about" class="scatter-win win-profile" aria-label="Go to About section">
+    <div class="win-frame win-frame-light">
+      <img
+        src="/assets/icondev.webp"
+        alt="Kyorodev character icon"
+        width="220"
+        height="140"
+        class="win-img win-img-contain"
+        loading="eager"
+      />
+    </div>
+    <span class="win-pill pill-bottom-left">Profile &rarr;</span>
+  </a>
+
+  <!-- Scattered Window 2: Mid-Right (Works ->) -->
+  <a href="#works" class="scatter-win win-works" aria-label="Go to Works section">
+    <div class="win-frame">
+      <img
+        src="/assets/projects/oekakusa-dashboard.png"
+        alt="Oekakusa project preview"
+        width="180"
+        height="135"
+        class="win-img"
+        loading="eager"
+      />
+    </div>
+    <span class="win-pill pill-bottom-right">Works &rarr;</span>
+  </a>
+
+  <!-- Scattered Window 3: Bottom-Right (Blog ->) -->
+  <a href="#blog" class="scatter-win win-blog" aria-label="Go to Blog section">
+    <div class="win-frame">
+      <img
+        src="/assets/projects/fibonacci-detection.png"
+        alt="Technical notes and blog preview"
+        width="175"
+        height="130"
+        class="win-img"
+        loading="eager"
+      />
+    </div>
+    <span class="win-pill pill-bottom-left">Blog &rarr;</span>
+  </a>
+
+  <!-- Bottom-Left Editorial Identity Block (mirrors reference bottom-left corner) -->
+  <div class="hero-corner-meta">
+    <div class="corner-title">
+      <div>{siteConfig.title}</div>
+      <div>Developer</div>
+      <div>Portfolio</div>
+    </div>
+    <p class="corner-note">
+      Personal engineering site of {siteConfig.handle}.
+      <br />
+      Creative tools, WebGL, and web builds.
+    </p>
+    <div class="corner-links">
+      <a
+        href={`https://github.com/${siteConfig.githubUsername}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="corner-link-btn"
+      >
+        <span>GitHub</span>
+        <span aria-hidden="true">&#8599;</span>
+      </a>
+      <a href="#contact" class="corner-link-btn">
+        <span>Contact</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-stage {
+    position: relative;
+    width: 100%;
+    height: calc(100svh - var(--navbar-height));
+    min-height: 580px;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Layer 1: Giant static "Portfolio" text behind the 3D models */
+  .hero-bg-word {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DotGothic16', sans-serif;
+    font-weight: bold;
+    font-size: clamp(4.5rem, 15.5vw, 15rem);
+    line-height: 0.95;
+    letter-spacing: 0.04em;
+    color: rgba(215, 226, 220, 0.14);
+    text-shadow: 0 0 36px rgba(55, 193, 62, 0.08);
+    pointer-events: none;
+    z-index: 1;
+    white-space: nowrap;
+  }
+
+  /* Layer 2: Foreground Three.js canvas ("DEVDEV") */
+  .hero-3d-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 2;
+  }
+
+  /* Layer 3: Scattered section preview windows */
+  .scatter-win {
+    position: absolute;
+    z-index: 5;
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .scatter-win:hover {
+    transform: translateY(-3px);
+  }
+
+  .win-frame {
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+
+  .win-frame-light {
+    background-color: #f2f2f4;
+  }
+
+  .scatter-win:hover .win-frame {
+    border-color: var(--accent);
+  }
+
+  .win-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+
+  .win-img-contain {
+    object-fit: contain;
+    object-position: center;
+    padding: 4px;
+  }
+
+  .scatter-win:hover .win-img {
+    transform: scale(1.04);
+  }
+
+  /* Overlapping label badge anchored on the window corner like the reference */
+  .win-pill {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    background-color: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-strong);
+    font-size: 0.78rem;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .scatter-win:hover .win-pill {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .pill-bottom-left {
+    left: -10px;
+    bottom: -12px;
+  }
+
+  .pill-bottom-right {
+    right: -10px;
+    bottom: -12px;
+  }
+
+  /* Exact scattered coordinates matching the reference, pinned cleanly across full screen */
+  .win-profile {
+    top: 32px;
+    left: var(--content-padding-x);
+    width: 236px;
+    height: 142px;
+  }
+
+  .win-works {
+    right: calc(var(--content-padding-x) + 12px);
+    bottom: 204px;
+    width: 184px;
+    height: 140px;
+  }
+
+  .win-blog {
+    right: var(--content-padding-x);
+    bottom: 36px;
+    width: 184px;
+    height: 140px;
+  }
+
+  /* Bottom-Left Corner Meta Block */
+  .hero-corner-meta {
+    position: absolute;
+    left: var(--content-padding-x);
+    bottom: 36px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 270px;
+  }
+
+  .corner-title {
+    font-size: 0.98rem;
+    font-weight: bold;
+    line-height: 1.35;
+    color: var(--text-strong);
+    letter-spacing: 0.04em;
+  }
+
+  .corner-note {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  .corner-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .corner-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .corner-link-btn:hover {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  @media (max-width: 900px) {
+    .win-profile {
+      width: 175px;
+      height: 112px;
+    }
+
+    .win-works,
+    .win-blog {
+      width: 144px;
+      height: 110px;
+    }
+
+    .win-works {
+      bottom: 162px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .hero-stage {
+      height: auto;
+      min-height: calc(100svh - var(--navbar-height));
+      padding: 20px 2.5% 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hero-bg-word {
+      position: relative;
+      height: 280px;
+      font-size: clamp(3.2rem, 15vw, 5.5rem);
+    }
+
+    .hero-3d-canvas {
+      height: 300px;
+      top: 12px;
+      bottom: auto;
+    }
+
+    .scatter-win {
+      position: relative;
+      top: auto;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      width: 100%;
+      height: 116px;
+    }
+
+    .pill-bottom-left,
+    .pill-bottom-right {
+      left: 8px;
+      right: auto;
+      bottom: 8px;
+    }
+
+    .hero-corner-meta {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      max-width: 100%;
+      order: 4;
+    }
+  }
+</style>
+
+<script>
+  import { mountHeroLetters } from '../scripts/heroLetters';
+
+  let cleanup: (() => void) | null = null;
+
+  function initHero() {
+    cleanup?.();
+    cleanup = null;
+    const stage = document.querySelector<HTMLElement>('[data-hero-stage]');
+    if (stage) {
+      cleanup = mountHeroLetters(stage);
+    }
+  }
+
+  document.addEventListener('astro:page-load', initHero);
+  document.addEventListener('astro:before-swap', () => {
+    cleanup?.();
+    cleanup = null;
+  });
+</script>

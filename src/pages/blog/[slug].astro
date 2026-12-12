@@ -1,0 +1,344 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort((a, b) =>
+    b.data.date.localeCompare(a.data.date)
+  );
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prevPost: index > 0 ? posts[index - 1] : null,
+      nextPost: index < posts.length - 1 ? posts[index + 1] : null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content } = await render(post);
+const isDev = import.meta.env.DEV;
+---
+
+<Layout title={`${post.data.title} - KYORODEV`} description={post.data.summary}>
+  <main class="post-main">
+    <div class="post-topbar">
+      <a href="/#blog" class="badge-btn">&larr; BACK TO BLOG</a>
+      {isDev && (
+        <a href={`/editor?slug=${post.id}`} class="badge-btn edit-post-btn">
+          EDIT POST
+        </a>
+      )}
+    </div>
+
+    <!-- Header bar echoing the Blog row format (date | source | readTime) -->
+    <article class="post-panel post-reveal">
+      <header class="post-header">
+        <div class="post-row-meta">
+          <span class="post-date">{post.data.date.replaceAll('-', '.')}</span>
+          <span class="post-source-badge">LOCAL</span>
+          <span class="post-readtime">{post.data.readTime}</span>
+        </div>
+        <h1 class="post-title" transition:name={`blog-title-${post.id}`}>
+          {post.data.title}
+        </h1>
+        <p class="post-summary">{post.data.summary}</p>
+        {post.data.tags.length > 0 && (
+          <div class="post-tags">
+            {post.data.tags.map((tag) => (
+              <span class="post-tag">{tag}</span>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <hr class="post-divider" />
+
+      <div class="post-content">
+        <Content />
+      </div>
+    </article>
+
+    <!-- Prev / Next blog row pagination mirroring Blog list & Works pagination -->
+    <nav class="post-pagination post-reveal" aria-label="Blog pagination">
+      {prevPost ? (
+        <a href={`/blog/${prevPost.id}`} class="post-nav-card">
+          <span class="post-nav-dir">&larr; NEWER POST</span>
+          <span class="post-nav-title">{prevPost.data.title}</span>
+          <span class="post-nav-date">{prevPost.data.date.replaceAll('-', '.')}</span>
+        </a>
+      ) : (
+        <div class="post-nav-placeholder"></div>
+      )}
+
+      {nextPost ? (
+        <a href={`/blog/${nextPost.id}`} class="post-nav-card post-nav-next">
+          <span class="post-nav-dir">OLDER POST &rarr;</span>
+          <span class="post-nav-title">{nextPost.data.title}</span>
+          <span class="post-nav-date">{nextPost.data.date.replaceAll('-', '.')}</span>
+        </a>
+      ) : (
+        <div class="post-nav-placeholder"></div>
+      )}
+    </nav>
+
+    <footer class="footer">
+      <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  @keyframes postRise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .post-reveal {
+    animation: postRise 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .post-reveal {
+      animation: none;
+    }
+  }
+
+  .post-main {
+    max-width: 920px;
+    width: 95%;
+    margin: 24px auto 60px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .post-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .edit-post-btn {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .post-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 28px 32px;
+  }
+
+  .post-header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .post-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .post-source-badge {
+    padding: 2px 8px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+  }
+
+  .post-readtime {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  .post-title {
+    margin: 4px 0 0 0;
+    font-size: 1.9rem;
+    line-height: 1.28;
+    color: var(--text-strong);
+  }
+
+  .post-summary {
+    margin: 0;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .post-tag {
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .post-divider {
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    margin: 22px 0;
+  }
+
+  .post-content {
+    font-size: 0.98rem;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .post-content :global(h2) {
+    font-size: 1.25rem;
+    color: var(--text-strong);
+    margin-top: 28px;
+    margin-bottom: 10px;
+    text-transform: none;
+  }
+
+  .post-content :global(h3) {
+    font-size: 1.08rem;
+    color: var(--text-strong);
+    margin-top: 22px;
+    margin-bottom: 8px;
+  }
+
+  .post-content :global(p) {
+    margin: 0 0 14px 0;
+  }
+
+  .post-content :global(blockquote) {
+    margin: 16px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .post-content :global(a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .post-content :global(code) {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.86rem;
+    background: var(--bg);
+    border: 1px solid var(--border-subtle);
+    padding: 1px 6px;
+  }
+
+  .post-content :global(pre) {
+    padding: 16px;
+    border: 1px solid var(--border);
+    background: var(--bg) !important;
+    overflow-x: auto;
+    margin: 16px 0;
+  }
+
+  .post-content :global(pre code) {
+    border: none;
+    padding: 0;
+    background: transparent;
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  .post-pagination {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .post-nav-card {
+    flex: 1;
+    max-width: 48%;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .post-nav-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .post-nav-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .post-nav-dir {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    font-weight: bold;
+    letter-spacing: 0.06em;
+  }
+
+  .post-nav-title {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: var(--text-strong);
+  }
+
+  .post-nav-date {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .post-nav-placeholder {
+    flex: 1;
+    max-width: 48%;
+  }
+
+  @media (max-width: 768px) {
+    .post-panel {
+      padding: 18px;
+    }
+    .post-title {
+      font-size: 1.45rem;
+    }
+    .post-pagination {
+      flex-direction: column;
+    }
+    .post-nav-card,
+    .post-nav-placeholder {
+      max-width: 100%;
+    }
+    .post-nav-next {
+      text-align: left;
+      align-items: flex-start;
+    }
+  }
+</style>

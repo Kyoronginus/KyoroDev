@@ -1,0 +1,377 @@
+---
+// Direct dark-mode port of Kyororoom/src/components/blog/PatreonBlog.tsx + PatreonBlog.css
+// Extended to merge local Markdown posts (src/content/blog/) + external RSS/Atom feeds.
+import type { UnifiedPost, PostSource } from '../lib/feed';
+
+interface Props {
+  posts: UnifiedPost[];
+}
+
+const { posts } = Astro.props;
+const isDev = import.meta.env.DEV;
+
+const sourceTabs: { id: 'all' | PostSource; label: string }[] = [
+  { id: 'all', label: 'ALL' },
+  { id: 'local', label: 'LOCAL' },
+  { id: 'zenn', label: 'ZENN' },
+  { id: 'github', label: 'GITHUB' },
+  { id: 'note', label: 'NOTE' },
+];
+
+const countFor = (id: string) =>
+  id === 'all' ? posts.length : posts.filter((p) => p.source === id).length;
+---
+
+<section id="blog">
+  <div class="blog-heading-row">
+    <h1>BLOG</h1>
+    {isDev && (
+      <a href="/editor" class="badge-btn editor-entry-btn">
+        + WRITE / EDIT BLOG
+      </a>
+    )}
+  </div>
+
+  <!-- Multi-source filter strip in Kyororoom's exact button style -->
+  <div class="blog-filter-bar" role="tablist" aria-label="Blog source filter">
+    {sourceTabs.map((tab) => {
+      const count = countFor(tab.id);
+      return (
+        <button
+          type="button"
+          class={`blog-filter-btn ${tab.id === 'all' ? 'active' : ''}`}
+          data-blog-filter={tab.id}
+          role="tab"
+          aria-selected={tab.id === 'all' ? 'true' : 'false'}
+          disabled={count === 0}
+        >
+          {tab.label} <span class="filter-count">({count})</span>
+        </button>
+      );
+    })}
+  </div>
+
+  <!-- Exact Kyororoom PatreonBlog row layout -->
+  <div class="blog-list">
+    {posts.map((post) => (
+      <a
+        href={post.url}
+        target={post.isExternal ? '_blank' : undefined}
+        rel={post.isExternal ? 'noopener noreferrer' : undefined}
+        class="blog-item"
+        data-source={post.source}
+      >
+        <span class="blog-date">{post.date.replaceAll('-', '.')}</span>
+
+        <div class="blog-thumb">
+          {post.thumbnail ? (
+            <img
+              src={post.thumbnail}
+              alt=""
+              class="blog-thumb-img"
+              width="64"
+              height="44"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <div class={`blog-thumb-placeholder ${post.source === 'local' ? 'is-local' : ''}`}>
+              <span class="blog-thumb-icon">{post.shortTag}</span>
+            </div>
+          )}
+        </div>
+
+        <span class={`blog-source-tag ${post.source === 'local' ? 'is-local' : ''}`}>
+          {post.sourceLabel}
+        </span>
+
+        <span
+          class="blog-title"
+          transition:name={post.slug ? `blog-title-${post.slug}` : undefined}
+        >
+          {post.title}
+        </span>
+
+        <span class="blog-arrow">{post.isExternal ? '↗' : '->'}</span>
+      </a>
+    ))}
+  </div>
+
+  <div class="blog-bottom">
+    <span class="blog-hint">
+      {isDev
+        ? 'Local Markdown posts editable at /editor · External RSS/Atom feeds in src/config/site.ts'
+        : 'Local Markdown posts + external RSS/Atom feeds'}
+    </span>
+    <div class="view-more">
+      <a href="https://github.com/Kyoronginus" target="_blank" rel="noopener noreferrer">
+        VIEW MORE
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  #blog {
+    margin-bottom: 56px;
+  }
+
+  .blog-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .editor-entry-btn {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .blog-filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .blog-filter-btn {
+    padding: 5px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .blog-filter-btn:hover:not(:disabled) {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  .blog-filter-btn.active {
+    background-color: var(--text-strong);
+    color: var(--bg);
+    border-color: var(--text-strong);
+  }
+
+  .blog-filter-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .filter-count {
+    font-size: 0.72rem;
+    opacity: 0.8;
+  }
+
+  .blog-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .blog-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 8px;
+    border-bottom: 1px solid var(--border-subtle);
+    text-decoration: none;
+    color: var(--text);
+    transition: background-color 0.2s ease;
+  }
+
+  .blog-item:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  .blog-item.is-hidden {
+    display: none;
+  }
+
+  .blog-date {
+    width: 95px;
+    min-width: 95px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+  }
+
+  .blog-thumb {
+    width: 64px;
+    height: 44px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .blog-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .blog-thumb-placeholder {
+    width: 100%;
+    height: 100%;
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .blog-thumb-placeholder.is-local {
+    background: rgba(55, 193, 62, 0.12);
+  }
+
+  .blog-thumb-icon {
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+
+  .blog-thumb-placeholder.is-local .blog-thumb-icon {
+    color: var(--accent);
+  }
+
+  .blog-source-tag {
+    width: 60px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    background: var(--surface);
+  }
+
+  .blog-source-tag.is-local {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .blog-title {
+    flex-grow: 1;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-strong);
+  }
+
+  .blog-arrow {
+    flex-shrink: 0;
+    font-weight: bold;
+    color: var(--text);
+    margin-left: 1rem;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .blog-item:hover .blog-title {
+    text-decoration: underline;
+  }
+
+  .blog-item:hover .blog-arrow {
+    transform: translateX(4px);
+    color: var(--accent);
+  }
+
+  .blog-bottom {
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .blog-hint {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+
+  .view-more {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .view-more a {
+    color: var(--text);
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    transition: color 0.2s ease;
+  }
+
+  .view-more a:hover {
+    color: var(--accent);
+  }
+
+  @media (max-width: 768px) {
+    .blog-item {
+      gap: 10px;
+      padding: 14px 4px;
+    }
+
+    .blog-thumb {
+      display: none;
+    }
+
+    .blog-date {
+      width: auto;
+      min-width: 0;
+      font-size: 0.82rem;
+    }
+
+    .blog-title {
+      font-size: 0.92rem;
+    }
+  }
+</style>
+
+<script>
+  function initBlogFilters() {
+    const filterBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-blog-filter]')
+    );
+    const blogItems = Array.from(document.querySelectorAll<HTMLElement>('.blog-item'));
+    if (!filterBtns.length) return;
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.blogFilter || 'all';
+        filterBtns.forEach((b) => {
+          const active = (b.dataset.blogFilter || 'all') === selected;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        blogItems.forEach((item) => {
+          const match = selected === 'all' || item.dataset.source === selected;
+          item.classList.toggle('is-hidden', !match);
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initBlogFilters);
+</script>

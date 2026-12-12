@@ -1,0 +1,316 @@
+/* Dark-mode port of Kyororoom/src/styles/global.css */
+
+:root {
+  --section-title-size: 3.75rem;
+  --content-max-width: 1400px;
+  --content-width: 95%;
+  --content-padding-x: max(calc((100% - var(--content-width)) / 2), calc((100% - var(--content-max-width)) / 2));
+  --navbar-height: 76px;
+
+  /* Kyororoom dark monochrome + #37c13e accent */
+  --bg: #0f0f10;
+  --surface: #161618;
+  --surface-alt: #1c1c1f;
+  --border: #323236;
+  --border-subtle: #242428;
+  --border-hover: #7a7a82;
+  --text: #e2e2e5;
+  --text-strong: #ffffff;
+  --text-muted: #9a9aa2;
+  --text-dim: #76767e;
+  --accent: #37c13e;
+  --accent-contrast: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+section[id] {
+  scroll-margin-top: 80px;
+}
+
+#home {
+  scroll-margin-top: 0;
+}
+
+body {
+  font-family: 'DotGothic16', sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: transparent;
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  max-width: var(--content-max-width);
+  width: var(--content-width);
+  margin: 0 auto;
+  padding: 20px 0;
+}
+
+.section {
+  margin-bottom: 60px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 20px;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: bold;
+  color: var(--text-strong);
+}
+
+h1 {
+  font-size: var(--section-title-size);
+  margin: 0.5em 0;
+  line-height: 1.1;
+}
+
+h2 {
+  font-size: 1.2rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+h3 {
+  font-size: 1.17em;
+  margin: 1em 0;
+}
+
+h4 {
+  font-size: 1em;
+  margin: 1.33em 0;
+}
+
+ul {
+  list-style-type: disc;
+  padding-left: 28px;
+  margin-top: 0.75em;
+  margin-bottom: 1em;
+}
+
+ol {
+  list-style-type: decimal;
+  padding-left: 28px;
+  margin-top: 0.75em;
+  margin-bottom: 1em;
+}
+
+li {
+  margin-bottom: 6px;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Navbar (exact Kyororoom geometry, inverted dark glass) */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--navbar-height);
+  padding: 16px var(--content-padding-x);
+  position: sticky;
+  top: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 15, 16, 0.84) 0%,
+    rgba(15, 15, 16, 0.68) 100%
+  );
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  z-index: 100;
+}
+
+.logo {
+  font-weight: bold;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.nav-links a {
+  position: relative;
+  text-decoration: none;
+  color: var(--text-muted);
+  font-weight: bold;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  padding: 4px 0;
+  transition: color 0.2s ease;
+}
+
+.nav-links a:hover {
+  color: var(--text-strong);
+}
+
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background-color: var(--text-strong);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-links a.active {
+  color: var(--text-strong);
+}
+
+.nav-links a.active::after {
+  transform: scaleX(1);
+}
+
+/* Shared sharp Kyororoom badge-btn & widget primitives */
+.widget {
+  border: 1px solid var(--border);
+  padding: 10px;
+  background: var(--surface);
+}
+
+.badge-btn {
+  font-size: 0.85rem;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: none;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.badge-btn:hover {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+/* BANNER ROW (exact Kyororoom MediaBanner strip) */
+.banner-container {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-top: 12px;
+  transition: gap 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.banner-container::-webkit-scrollbar {
+  display: none;
+}
+
+/* Footer (exact Kyororoom footer) */
+.footer {
+  margin-top: 48px;
+  padding: 20px 0 32px;
+  text-align: center;
+}
+
+.copyright {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --section-title-size: 2.5rem;
+    --navbar-height: 60px;
+  }
+
+  .navbar {
+    padding: 12px var(--content-padding-x);
+  }
+
+  .nav-links {
+    gap: 12px;
+  }
+
+  .nav-links a {
+    font-size: 0.78rem;
+  }
+}
+
+/* Smooth page-shift animations for Astro ClientRouter View Transitions */
+@keyframes pageSlideOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes pageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition-old(root) {
+  animation: pageSlideOut 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: pageSlideIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-group(*) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(*) {
+    animation-duration: 0.01ms !important;
+  }
+}

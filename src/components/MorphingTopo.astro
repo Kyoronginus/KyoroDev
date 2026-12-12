@@ -1,0 +1,195 @@
+---
+// Dark-mode 1:1 port of Kyororoom/src/components/common/MorphingTopo.tsx
+---
+
+<canvas id="morphing-topo-canvas" aria-hidden="true" transition:persist="morphing-topo"></canvas>
+
+<style>
+  #morphing-topo-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    pointer-events: none;
+    display: block;
+  }
+</style>
+
+<script>
+  const canvas = document.getElementById('morphing-topo-canvas') as HTMLCanvasElement | null;
+
+  if (canvas) {
+    const gl = (canvas.getContext('webgl') ||
+      canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+
+    if (gl) {
+      gl.getExtension('OES_standard_derivatives');
+
+      const vertexShaderSource = `
+        attribute vec2 a_position;
+        void main() {
+          gl_Position = vec4(a_position, 0.0, 1.0);
+        }
+      `;
+
+      const fragmentShaderSource = `
+        #extension GL_OES_standard_derivatives : enable
+        precision highp float;
+        uniform vec2 u_resolution;
+        uniform float u_time;
+
+        // Ashima's WebGL-noise (same contour field as kyoronginus.com)
+        vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
+
+        float snoise(vec2 v) {
+          const vec4 C = vec4(
+            0.211324865405187,
+            0.366025403784439,
+           -0.577350269189626,
+            0.024390243902439
+          );
+          vec2 i  = floor(v + dot(v, C.yy));
+          vec2 x0 = v - i + dot(i, C.xx);
+          vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+          vec4 x12 = x0.xyxy + C.xxzz;
+          x12.xy -= i1;
+          i = mod289(i);
+          vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+          vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+          m = m * m;
+          m = m * m;
+          vec3 x = 2.0 * fract(p * C.www) - 1.0;
+          vec3 h = abs(x) - 0.5;
+          vec3 ox = floor(x + 0.5);
+          vec3 a0 = x - ox;
+          m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+          vec3 g;
+          g.x  = a0.x  * x0.x  + h.x  * x0.y;
+          g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+          return 130.0 * dot(m, g);
+        }
+
+        void main() {
+          vec2 st = gl_FragCoord.xy / u_resolution.xy;
+          st.x *= u_resolution.x / u_resolution.y;
+          st *= 1.5;
+
+          float t = u_time * 0.01;
+          float n = snoise(st + vec2(t, t * 0.5)) * 0.5 + 0.5;
+          n += snoise(st * 2.0 - vec2(t * 0.2, t * 0.3)) * 0.25;
+
+          float bands = 6.0;
+          float n_scaled = n * bands;
+          float fw = max(fwidth(n_scaled), 0.0001);
+
+          float lineWidthPixels = 1.4;
+          float edge = lineWidthPixels * fw;
+          float lines = fract(n_scaled);
+          float line = 1.0 - step(edge, lines);
+
+          // Dark inversion of Kyororoom (#fafafa / #f2f2f2 -> #0f0f10 / #1b1b1e)
+          vec3 bgColor = vec3(0.059, 0.059, 0.063);
+          vec3 lineColor = vec3(0.112, 0.112, 0.122);
+
+          vec3 color = mix(bgColor, lineColor, line);
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `;
+
+      const compileShader = (type: number, source: string) => {
+        const shader = gl.createShader(type);
+        if (!shader) return null;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      };
+
+      const vs = compileShader(gl.VERTEX_SHADER, vertexShaderSource);
+      const fs = compileShader(gl.FRAGMENT_SHADER, fragmentShaderSource);
+
+      if (vs && fs) {
+        const program = gl.createProgram();
+        if (program) {
+          gl.attachShader(program, vs);
+          gl.attachShader(program, fs);
+          gl.linkProgram(program);
+
+          if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            gl.useProgram(program);
+
+            const vertices = new Float32Array([
+              -1, -1,
+               1, -1,
+              -1,  1,
+              -1,  1,
+               1, -1,
+               1,  1,
+            ]);
+            const buffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+
+            const aPosition = gl.getAttribLocation(program, 'a_position');
+            gl.enableVertexAttribArray(aPosition);
+            gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
+
+            const uResolution = gl.getUniformLocation(program, 'u_resolution');
+            const uTime = gl.getUniformLocation(program, 'u_time');
+
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let rafId = 0;
+            const startTime = performance.now();
+
+            const drawFrame = (elapsed: number) => {
+              gl.uniform2f(uResolution, canvas.width, canvas.height);
+              gl.uniform1f(uTime, elapsed);
+              gl.drawArrays(gl.TRIANGLES, 0, 6);
+            };
+
+            const resize = () => {
+              const dpr = Math.min(window.devicePixelRatio || 1, 2);
+              canvas.width = Math.floor(window.innerWidth * dpr);
+              canvas.height = Math.floor(window.innerHeight * dpr);
+              gl.viewport(0, 0, canvas.width, canvas.height);
+              if (reducedMotion) drawFrame(2.0);
+            };
+
+            const tick = (now: number) => {
+              rafId = 0;
+              if (document.hidden || reducedMotion) return;
+              drawFrame((now - startTime) * 0.001);
+              rafId = requestAnimationFrame(tick);
+            };
+
+            const onVisibility = () => {
+              if (!document.hidden && !reducedMotion && !rafId) {
+                rafId = requestAnimationFrame(tick);
+              } else if (document.hidden && rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+              }
+            };
+
+            window.addEventListener('resize', resize);
+            document.addEventListener('visibilitychange', onVisibility);
+            resize();
+
+            if (reducedMotion) {
+              drawFrame(2.0);
+            } else {
+              rafId = requestAnimationFrame(tick);
+            }
+          }
+        }
+      }
+    }
+  }
+</script>

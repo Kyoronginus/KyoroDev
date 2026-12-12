@@ -1,0 +1,428 @@
+---
+// Direct dark-mode port of Kyororoom/src/pages/works/[...id].astro
+// with shared-element Astro View Transitions + highlights + gallery
+import Layout from '../../layouts/Layout.astro';
+import { projects } from '../../data/projects';
+
+export function getStaticPaths() {
+  return projects.map((project, index) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      prevProject: index > 0 ? projects[index - 1] : null,
+      nextProject: index < projects.length - 1 ? projects[index + 1] : null,
+    },
+  }));
+}
+
+const { project, prevProject, nextProject } = Astro.props;
+---
+
+<Layout title={`${project.title} - KYORODEV`} description={project.summary}>
+  <main class="detail-main">
+    <div class="detail-back">
+      <a href="/#works" class="badge-btn">&larr; BACK TO WORKS</a>
+    </div>
+
+    <div
+      class="project-view-container"
+      transition:name={`project-cover-${project.id}`}
+    >
+      <img
+        src={project.cover}
+        alt={project.coverAlt}
+        class="detail-project-image"
+      />
+    </div>
+
+    <section class="project-details-panel detail-reveal">
+      <div class="title-category-row">
+        <h1 class="project-title" transition:name={`project-title-${project.id}`}>
+          {project.title}
+        </h1>
+        <span
+          class="detail-category-badge"
+          style={`border-color: ${project.accentColor}; color: ${project.accentColor};`}
+        >
+          {project.categoryLabel.toUpperCase()} · {project.year}
+        </span>
+      </div>
+
+      <p class="project-lead">{project.summary}</p>
+
+      <hr class="details-divider" />
+
+      <div class="project-description-content">
+        {project.description.map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+
+      {project.highlights.length > 0 && (
+        <div class="project-highlights">
+          <h2 class="sub-label">KEY DETAILS</h2>
+          <ul>
+            {project.highlights.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div class="stack-section">
+        <h2 class="sub-label">TECH STACK</h2>
+        <div class="stack-tags">
+          {project.stack.map((tech) => (
+            <span class="stack-tag">{tech}</span>
+          ))}
+        </div>
+      </div>
+
+      {(project.liveUrl || project.repoUrl) && (
+        <div class="project-links">
+          {project.liveUrl && (
+            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" class="badge-btn">
+              OPEN LIVE SITE -&gt;
+            </a>
+          )}
+          {project.repoUrl && (
+            <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" class="badge-btn">
+              GITHUB REPO -&gt;
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+
+    {project.gallery && project.gallery.length > 0 && (
+      <section class="project-gallery detail-reveal">
+        <h2 class="sub-label">ADDITIONAL SCREENS</h2>
+        <div class="gallery-grid">
+          {project.gallery.map((shot) => (
+            <div class="gallery-frame">
+              <img src={shot.src} alt={shot.alt} loading="lazy" />
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <nav class="project-pagination detail-reveal" aria-label="Works pagination">
+      {prevProject ? (
+        <a href={`/works/${prevProject.id}`} class="pagination-btn">
+          <span class="pagination-sub">&larr; PREVIOUS WORK</span>
+          <span class="pagination-title">{prevProject.title}</span>
+          <div class="pagination-thumb-wrapper">
+            <img
+              src={prevProject.cover}
+              alt={prevProject.title}
+              class={`pagination-thumb ${prevProject.coverFit === 'contain' ? 'is-contain' : ''}`}
+              loading="lazy"
+            />
+          </div>
+        </a>
+      ) : (
+        <div class="pagination-placeholder"></div>
+      )}
+
+      {nextProject ? (
+        <a href={`/works/${nextProject.id}`} class="pagination-btn pagination-next">
+          <span class="pagination-sub">NEXT WORK &rarr;</span>
+          <span class="pagination-title">{nextProject.title}</span>
+          <div class="pagination-thumb-wrapper">
+            <img
+              src={nextProject.cover}
+              alt={nextProject.title}
+              class={`pagination-thumb ${nextProject.coverFit === 'contain' ? 'is-contain' : ''}`}
+              loading="lazy"
+            />
+          </div>
+        </a>
+      ) : (
+        <div class="pagination-placeholder"></div>
+      )}
+    </nav>
+
+    <footer class="footer">
+      <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
+    </footer>
+  </main>
+</Layout>
+
+<style>
+  @keyframes detailRise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .detail-reveal {
+    animation: detailRise 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .detail-reveal {
+      animation: none;
+    }
+  }
+
+  .detail-main {
+    max-width: 1100px;
+    width: 95%;
+    margin: 24px auto 60px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .detail-back {
+    display: flex;
+  }
+
+  .project-view-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    border: 1px solid var(--border);
+    background: #111114;
+    padding: 16px;
+  }
+
+  .detail-project-image {
+    max-width: 100%;
+    max-height: 70vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .project-details-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .title-category-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .project-title {
+    margin: 0;
+    font-size: 1.9rem;
+    font-weight: bold;
+    color: var(--text-strong);
+    line-height: 1.2;
+  }
+
+  .detail-category-badge {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    background: var(--bg);
+  }
+
+  .project-lead {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .details-divider {
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    margin: 2px 0;
+  }
+
+  .project-description-content {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--text);
+  }
+
+  .project-description-content p {
+    margin-top: 0;
+    margin-bottom: 1em;
+  }
+
+  .project-description-content p:last-child {
+    margin-bottom: 0;
+  }
+
+  .sub-label {
+    margin: 0 0 10px 0;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+  }
+
+  .project-highlights ul {
+    margin: 0;
+    padding-left: 22px;
+    color: var(--text);
+    line-height: 1.65;
+  }
+
+  .stack-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stack-tag {
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .project-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .project-gallery {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px 24px;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .gallery-frame {
+    border: 1px solid var(--border-subtle);
+    background: #111114;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gallery-frame img {
+    max-height: 360px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .project-pagination {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 8px;
+  }
+
+  .pagination-btn {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: inherit;
+    flex: 1;
+    max-width: 48%;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .pagination-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .pagination-btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .pagination-sub {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    font-weight: bold;
+    letter-spacing: 0.05em;
+  }
+
+  .pagination-title {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: var(--text-strong);
+  }
+
+  .pagination-thumb-wrapper {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 140px;
+    overflow: hidden;
+    background-color: #111114;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .pagination-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+
+  .pagination-thumb.is-contain {
+    object-fit: contain;
+    object-position: center;
+    padding: 6px;
+  }
+
+  .pagination-btn:hover .pagination-thumb {
+    transform: scale(1.04);
+  }
+
+  .pagination-placeholder {
+    flex: 1;
+    max-width: 48%;
+  }
+
+  @media (max-width: 768px) {
+    .project-details-panel,
+    .project-gallery {
+      padding: 16px;
+    }
+    .project-pagination {
+      flex-direction: column;
+    }
+    .pagination-btn,
+    .pagination-placeholder {
+      max-width: 100%;
+    }
+    .pagination-next {
+      text-align: left;
+      align-items: flex-start;
+    }
+  }
+</style>

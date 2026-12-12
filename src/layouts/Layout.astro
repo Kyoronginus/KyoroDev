@@ -1,0 +1,52 @@
+---
+// Direct dark-mode port of Kyororoom/src/layouts/layout.astro with Astro View Transitions
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import Navbar from '../components/Navbar.astro';
+import MorphingTopo from '../components/MorphingTopo.astro';
+import { siteConfig } from '../config/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = siteConfig.title,
+  description = siteConfig.description,
+} = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, `https://${siteConfig.domain}`).href;
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/webp" href="/assets/icondev.webp" />
+    <link rel="apple-touch-icon" href="/assets/icondev.webp" />
+    <meta name="theme-color" content="#0f0f10" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    />
+    <ClientRouter />
+  </head>
+  <body id="home">
+    <MorphingTopo />
+    <Navbar />
+    <slot />
+  </body>
+</html>

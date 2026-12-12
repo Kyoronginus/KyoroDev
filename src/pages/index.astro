@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro';
+import HeroSection from '../components/HeroSection.astro';
+import HeroAbout from '../components/HeroAbout.astro';
+import WorkSection from '../components/WorkSection.astro';
+import PublicationsSection from '../components/PublicationsSection.astro';
+import WritingSection from '../components/WritingSection.astro';
+import ContactSection from '../components/ContactSection.astro';
+import { getUnifiedPosts } from '../lib/feed';
+
+const posts = await getUnifiedPosts();
+---
+
+<Layout title="KYORODEV">
+  <!-- FULL-SCREEN HERO (Static "Portfolio" backdrop + 3D "DEVDEV" + scattered section windows) -->
+  <HeroSection />
+
+  <main>
+    <!-- ABOUT -->
+    <HeroAbout />
+
+    <!-- WORKS (7 projects with shared-element animated detail pages) -->
+    <WorkSection />
+
+    <!-- PUBLICATIONS (2 IEEE papers, author name omitted) -->
+    <PublicationsSection />
+
+    <!-- BLOG (Local Markdown + Multi-Source RSS/Atom + /editor in dev) -->
+    <WritingSection posts={posts} />
+
+    <!-- CONTACTS (Minimal: email, social links, icondev visitor counter) -->
+    <ContactSection />
+
+    <footer class="footer">
+      <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
+    </footer>
+  </main>
+
+  <script>
+    import { setupScrollspy } from '../utils/scrollspy';
+    document.addEventListener('astro:page-load', setupScrollspy);
+  </script>
+</Layout>

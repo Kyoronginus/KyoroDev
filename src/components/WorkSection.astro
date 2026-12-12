@@ -1,0 +1,294 @@
+---
+// Direct dark-mode port of Kyororoom/src/components/works/WorksGallery.astro
+// with Astro View Transition shared-element morphing into /works/[slug]
+import { projects, projectCategories } from '../data/projects';
+
+const countForCategory = (cat: string) =>
+  cat === 'all' ? projects.length : projects.filter((p) => p.category === cat).length;
+---
+
+<section id="works">
+  <h1>WORKS</h1>
+
+  <div class="works-container">
+    <!-- Filter Bar -->
+    <div class="works-filter-bar" role="tablist" aria-label="Works Filter">
+      {projectCategories.map((cat) => (
+        <button
+          type="button"
+          class={`works-filter-btn ${cat.id === 'all' ? 'active' : ''}`}
+          data-filter={cat.id}
+          role="tab"
+          aria-selected={cat.id === 'all' ? 'true' : 'false'}
+        >
+          {cat.label} <span class="filter-count">({countForCategory(cat.id)})</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Works Grid -->
+    <div class="works-grid">
+      {projects.map((work) => (
+        <a
+          href={`/works/${work.id}`}
+          class="work-card"
+          style={`--card-accent: ${work.accentColor};`}
+          data-category={work.category}
+          aria-label={work.title}
+        >
+          <div class="work-image-wrapper" transition:name={`project-cover-${work.id}`}>
+            <img
+              src={work.cover}
+              alt={work.coverAlt}
+              width="600"
+              height="450"
+              loading="lazy"
+              decoding="async"
+              class={`work-thumb ${work.coverFit === 'contain' ? 'is-contain' : ''}`}
+            />
+          </div>
+          <div class="work-card-info">
+            <div class="work-card-top">
+              <span class="work-card-title" transition:name={`project-title-${work.id}`}>
+                {work.title}
+              </span>
+              <span class="work-card-category">{work.categoryLabel}</span>
+            </div>
+            <span class="work-card-summary">{work.summary}</span>
+            <span class="work-card-stack">{work.stack.slice(0, 3).join(' · ')}</span>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <div class="works-empty is-hidden" id="works-empty-state">
+      No projects found in this category.
+    </div>
+  </div>
+</section>
+
+<style>
+  #works {
+    margin-bottom: 56px;
+  }
+
+  .works-container {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .works-filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .works-filter-btn {
+    padding: 6px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .works-filter-btn:hover {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    border-color: var(--accent);
+  }
+
+  .works-filter-btn.active {
+    background-color: var(--text-strong);
+    color: var(--bg);
+    border-color: var(--text-strong);
+  }
+
+  .filter-count {
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+
+  .works-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .work-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    text-decoration: none;
+    color: inherit;
+    overflow: hidden;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .work-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--card-accent, var(--accent));
+  }
+
+  .is-hidden {
+    display: none !important;
+  }
+
+  .work-image-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background-color: #111114;
+  }
+
+  .work-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+    transition: transform 0.35s ease;
+  }
+
+  .work-thumb.is-contain {
+    object-fit: contain;
+    object-position: center;
+    padding: 8px;
+  }
+
+  .work-card:hover .work-thumb {
+    transform: scale(1.04);
+  }
+
+  .work-card-info {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--surface);
+    border-top: 1px solid var(--border-subtle);
+    flex: 1;
+  }
+
+  .work-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .work-card-title {
+    font-weight: bold;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    color: var(--text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .work-card-category {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  .work-card-summary {
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .work-card-stack {
+    margin-top: auto;
+    padding-top: 6px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .works-empty {
+    padding: 40px;
+    text-align: center;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    background: var(--surface);
+    margin-top: 10px;
+  }
+
+  @media (max-width: 1100px) {
+    .works-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .works-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .works-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  function initWorksFilter() {
+    const filterButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.works-filter-bar .works-filter-btn')
+    );
+    const workCards = Array.from(document.querySelectorAll<HTMLElement>('.work-card'));
+    const emptyState = document.getElementById('works-empty-state');
+
+    if (!filterButtons.length) return;
+
+    function applyFilter(selectedFilter: string) {
+      filterButtons.forEach((b) => {
+        const isActive = (b.dataset.filter || 'all') === selectedFilter;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-selected', String(isActive));
+      });
+
+      let visibleCount = 0;
+      workCards.forEach((card) => {
+        const match = selectedFilter === 'all' || card.dataset.category === selectedFilter;
+        card.classList.toggle('is-hidden', !match);
+        if (match) visibleCount++;
+      });
+
+      if (emptyState) {
+        emptyState.classList.toggle('is-hidden', visibleCount > 0);
+      }
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyFilter(btn.dataset.filter || 'all');
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initWorksFilter);
+</script>

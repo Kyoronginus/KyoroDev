@@ -1,0 +1,88 @@
+---
+// Port of Kyororoom/src/components/common/Navbar.astro with matching pixel KYORODEV wordmark
+interface Props {
+  logoHref?: string;
+}
+
+const { logoHref } = Astro.props;
+const isHome = Astro.url.pathname === '/';
+const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
+---
+
+<nav class="navbar" transition:name="site-navbar">
+  <div class="logo">
+    <div class="logo-title">
+      <a href={effectiveLogoHref} class="logo-img-link" aria-label="KYORODEV Home">
+        <div class="wordmark-stack">
+          <div class="wordmark-sub">
+            <span>Developer</span>
+            <span lang="ja">きょろ</span>
+          </div>
+          <span class="wordmark-main">KYORODEV</span>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <div class="nav-links">
+    <a href={isHome ? '#about' : '/#about'}>ABOUT</a>
+    <a href={isHome ? '#works' : '/#works'}>WORKS</a>
+    <a href={isHome ? '#publications' : '/#publications'}>PAPERS</a>
+    <a href={isHome ? '#blog' : '/#blog'}>BLOG</a>
+    <a href={isHome ? '#contact' : '/#contact'}>CONTACT</a>
+  </div>
+</nav>
+
+<style>
+  .logo-title {
+    display: flex;
+    align-items: center;
+  }
+
+  .logo-img-link {
+    text-decoration: none;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .logo-img-link:hover {
+    opacity: 0.85;
+    transform: scale(1.02);
+  }
+
+  .wordmark-stack {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+    gap: 2px;
+  }
+
+  .wordmark-sub {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.65rem;
+    font-weight: normal;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .wordmark-main {
+    font-size: 1.45rem;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    color: var(--text-strong);
+    line-height: 1;
+  }
+
+  @media (max-width: 640px) {
+    .wordmark-main {
+      font-size: 1.15rem;
+    }
+    .wordmark-sub {
+      font-size: 0.56rem;
+    }
+  }
+</style>
