@@ -17,7 +17,7 @@ const gameCount = countForCategory('game');
   <main class="archive-main" data-works-archive>
     <div class="archive-topbar">
       <a href="/#works" class="badge-btn">
-        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ戻る</span>
+        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ</span>
       </a>
     </div>
 
@@ -32,7 +32,7 @@ const gameCount = countForCategory('game');
         All engineering projects, creative tooling, mobile apps, games, and WebGL builds.
       </p>
       <p class="archive-desc" data-lang-only="ja">
-        個人開発ツール、モバイルアプリ、ゲーム、WebGL実装などすべての制作プロジェクト一覧。
+        これまで作ったツール、アプリ、ゲーム、WebGLまわりのまとめ。
       </p>
     </header>
 
@@ -62,7 +62,7 @@ const gameCount = countForCategory('game');
           class="archive-search-input"
           placeholder="Search title, category, or stack..."
           data-placeholder-en="Search title, category, or stack..."
-          data-placeholder-ja="タイトル・カテゴリ・技術で検索..."
+          data-placeholder-ja="タイトルや技術名で検索..."
         />
       </label>
     </div>
@@ -164,7 +164,7 @@ const gameCount = countForCategory('game');
 
               <a href={`/works/${work.id}`} class="work-detail-link">
                 <span data-lang-only="en">DETAILS</span>
-                <span data-lang-only="ja">詳細を見る</span>
+                <span data-lang-only="ja">詳しく見る</span>
                 <span class="detail-arrow" aria-hidden="true">-&gt;</span>
               </a>
             </div>
@@ -175,7 +175,7 @@ const gameCount = countForCategory('game');
 
     <div class="archive-empty is-hidden" id="works-archive-empty">
       <span data-lang-only="en">No projects match the current filter.</span>
-      <span data-lang-only="ja">条件に一致するプロジェクトがありません。</span>
+      <span data-lang-only="ja">当てはまる制作物が見つかりませんでした。</span>
     </div>
 
     <footer class="footer">
@@ -223,7 +223,6 @@ const gameCount = countForCategory('game');
   }
 
   .archive-counts {
-    font-family: 'IBM Plex Mono', 'DotGothic16', ui-monospace, monospace;
     font-size: 0.78rem;
     color: var(--text-dim);
     letter-spacing: 0.06em;

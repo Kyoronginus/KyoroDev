@@ -100,7 +100,7 @@ const countFor = (id: BlogCategory) => {
     <div class="view-more">
       <a href="/blog">
         <span data-lang-only="en">VIEW ALL POSTS -&gt;</span>
-        <span data-lang-only="ja">すべての記事を見る -&gt;</span>
+        <span data-lang-only="ja">記事一覧へ -&gt;</span>
       </a>
     </div>
   </div>
@@ -285,8 +285,8 @@ const countFor = (id: BlogCategory) => {
             ? 'ローカル記事'
             : currentSelected === 'external'
               ? '外部記事'
-              : '記事';
-        hintEl.textContent = `全${lastMatchedTotal}件の${catLabel}中 ${lastShownCount}件を表示`;
+              : '全記事';
+        hintEl.textContent = `${catLabel} ${lastMatchedTotal}件中 ${lastShownCount}件を表示`;
       } else {
         hintEl.textContent = `Showing ${lastShownCount} of ${lastMatchedTotal} ${
           currentSelected === 'all' ? '' : `${currentSelected} `

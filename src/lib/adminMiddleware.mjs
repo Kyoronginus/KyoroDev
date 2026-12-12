@@ -530,7 +530,7 @@ function normalizeSiteConfig(raw, existing) {
     emailDomain: String(raw.emailDomain ?? existing.emailDomain).trim(),
     githubUsername: String(raw.githubUsername ?? existing.githubUsername).trim(),
     xUrl: String(raw.xUrl ?? existing.xUrl).trim(),
-    zennProfileUrl: String(raw.zennProfileUrl ?? existing.zennProfileUrl).trim(),
+    linkedinUrl: String(raw.linkedinUrl ?? existing.linkedinUrl ?? '').trim(),
     discordUserId: String(raw.discordUserId ?? existing.discordUserId ?? '').trim(),
     statusLabel: String(raw.statusLabel ?? existing.statusLabel).trim(),
     statusActivity: String(raw.statusActivity ?? existing.statusActivity).trim(),
@@ -558,6 +558,8 @@ function normalizeSiteConfig(raw, existing) {
     aboutIntroJa: paragraphList(raw.aboutIntroJa ?? existing.aboutIntroJa),
     aboutFactsEn: stringList(raw.aboutFactsEn ?? existing.aboutFactsEn),
     aboutFactsJa: stringList(raw.aboutFactsJa ?? existing.aboutFactsJa),
+    contactIntroEn: paragraphList(raw.contactIntroEn ?? existing.contactIntroEn ?? []),
+    contactIntroJa: paragraphList(raw.contactIntroJa ?? existing.contactIntroJa ?? []),
     externalFeeds: feeds,
   };
 }

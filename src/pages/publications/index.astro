@@ -20,7 +20,7 @@ const venueTabs = [
   <main class="archive-main" data-pub-archive>
     <div class="archive-topbar">
       <a href="/#publications" class="badge-btn">
-        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ戻る</span>
+        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ</span>
       </a>
     </div>
 
@@ -35,7 +35,7 @@ const venueTabs = [
         Published conference papers with full abstracts, key contributions, and IEEE Xplore links.
       </p>
       <p class="archive-desc" data-lang-only="ja">
-        採択論文の要旨・主な貢献・IEEE Xploreリンクをまとめたアーカイブ。
+        これまで関わった論文の要旨やポイント、IEEE Xploreへのリンクまとめ。
       </p>
     </header>
 
@@ -61,7 +61,7 @@ const venueTabs = [
           class="archive-search-input"
           placeholder="Search title, venue, or keyword..."
           data-placeholder-en="Search title, venue, or keyword..."
-          data-placeholder-ja="タイトル・学会・キーワードで検索..."
+          data-placeholder-ja="タイトル・学会名・キーワードで検索..."
         />
       </label>
     </div>
@@ -137,7 +137,7 @@ const venueTabs = [
 
     <div class="archive-empty is-hidden" id="pub-archive-empty">
       <span data-lang-only="en">No publications match the current filter.</span>
-      <span data-lang-only="ja">条件に一致する論文がありません。</span>
+      <span data-lang-only="ja">当てはまる論文が見つかりませんでした。</span>
     </div>
 
     <footer class="footer">
@@ -185,7 +185,6 @@ const venueTabs = [
   }
 
   .archive-counts {
-    font-family: 'IBM Plex Mono', 'DotGothic16', ui-monospace, monospace;
     font-size: 0.78rem;
     color: var(--text-dim);
     letter-spacing: 0.06em;
@@ -286,7 +285,6 @@ const venueTabs = [
   }
 
   .pub-year {
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.8rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
@@ -322,7 +320,6 @@ const venueTabs = [
   }
 
   .pub-doi {
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.76rem;
     color: var(--text-dim);
   }

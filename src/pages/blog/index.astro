@@ -20,7 +20,7 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
   <main class="archive-main" data-blog-archive>
     <div class="archive-topbar">
       <a href="/#blog" class="badge-btn">
-        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ戻る</span>
+        &larr; <span data-lang-only="en">BACK TO HOME</span><span data-lang-only="ja">ホームへ</span>
       </a>
     </div>
 
@@ -35,7 +35,7 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
         All local technical notes and external writing across Zenn, GitHub, and Note.
       </p>
       <p class="archive-desc" data-lang-only="ja">
-        ローカルの技術メモと、Zenn・GitHub・Noteなどの外部記事をまとめたアーカイブ。
+        技術メモや、Zenn・GitHub・Noteなどに書いた外部記事のまとめ。
       </p>
     </header>
 
@@ -62,7 +62,7 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
           class="archive-search-input"
           placeholder="Search title, tag, or platform..."
           data-placeholder-en="Search title, tag, or platform..."
-          data-placeholder-ja="タイトル・タグ・媒体で検索..."
+          data-placeholder-ja="タイトルやタグ・媒体で検索..."
         />
       </label>
     </div>
@@ -141,7 +141,7 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
 
     <div class="archive-empty is-hidden" id="blog-archive-empty">
       <span data-lang-only="en">No posts match the current filter.</span>
-      <span data-lang-only="ja">条件に一致する記事がありません。</span>
+      <span data-lang-only="ja">当てはまる記事が見つかりませんでした。</span>
     </div>
 
     <footer class="footer">
@@ -189,7 +189,6 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
   }
 
   .archive-counts {
-    font-family: 'IBM Plex Mono', 'DotGothic16', ui-monospace, monospace;
     font-size: 0.78rem;
     color: var(--text-dim);
     letter-spacing: 0.06em;

@@ -47,16 +47,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
         </div>
       </div>
 
-      <a
-        href={siteConfig.artistSiteUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="badge-btn sidebar-main-btn"
-      >
-        <span data-lang-only="en">ARTIST SITE: KYORONGINUS.COM</span>
-        <span data-lang-only="ja">イラストサイト: KYORONGINUS.COM</span>
-      </a>
-
       <div class="about-social-badges">
         <SocialLinks />
       </div>
@@ -323,13 +313,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     font-style: italic;
     color: var(--text-muted);
     line-height: 1.4;
-  }
-
-  .sidebar-main-btn {
-    width: 100%;
-    font-size: 0.72rem;
-    padding: 6px 8px;
-    text-align: center;
   }
 
   .about-social-badges {
@@ -625,7 +608,7 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     border: 1px solid var(--border);
     background: var(--bg);
     color: var(--text-muted);
-    font-family: 'IBM Plex Mono', 'DotGothic16', monospace;
+    font-family: inherit;
     font-size: 0.64rem;
     font-weight: 500;
     letter-spacing: 0.04em;
@@ -738,6 +721,12 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     .about-left {
       position: static;
       width: 100%;
+    }
+
+    .about-left .spotify-module,
+    .about-left .discord-widget,
+    .about-left .github-widget {
+      display: none;
     }
   }
 </style>
@@ -1154,12 +1143,26 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     }
   }
 
-  function initAboutWidgets() {
+  const mobileWidgetsMql =
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)') : null;
+  let mobileMediaBound = false;
+
+  function startAboutWidgets() {
+    clearAboutTimers();
+    if (!document.getElementById('about') || mobileWidgetsMql?.matches) return;
     initSpotifyAndLanyardWidgets();
     loadLatestCommit();
     githubPollTimer = window.setInterval(() => {
-      if (!document.hidden) loadLatestCommit();
+      if (!document.hidden && !mobileWidgetsMql?.matches) loadLatestCommit();
     }, 120000);
+  }
+
+  function initAboutWidgets() {
+    if (!mobileMediaBound && mobileWidgetsMql) {
+      mobileMediaBound = true;
+      mobileWidgetsMql.addEventListener('change', startAboutWidgets);
+    }
+    startAboutWidgets();
   }
 
   if (document.readyState === 'loading') {

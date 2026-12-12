@@ -84,9 +84,10 @@ const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
   }
 
   .wordmark-main {
-    font-size: 1.45rem;
-    font-weight: bold;
-    letter-spacing: 0.08em;
+    font-family: 'Silkscreen', 'DotGothic16', sans-serif;
+    font-size: 1.32rem;
+    font-weight: 400;
+    letter-spacing: 0.0em;
     color: var(--text-strong);
     line-height: 1;
   }
@@ -102,7 +103,7 @@ const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
     padding: 4px 8px;
     background: var(--surface);
     border: 1px solid var(--border);
-    font-family: 'IBM Plex Mono', 'DotGothic16', monospace;
+    font-family: inherit;
     font-size: 0.72rem;
     letter-spacing: 0.06em;
     color: var(--text-dim);
@@ -140,7 +141,7 @@ const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
 
   @media (max-width: 640px) {
     .wordmark-main {
-      font-size: 1.15rem;
+      font-size: 1.05rem;
     }
     .wordmark-sub {
       font-size: 0.56rem;

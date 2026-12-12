@@ -38,7 +38,7 @@ const initialPosts = initialEntries.map((entry) => ({
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Mono:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Mono:wght@400;500;700&family=Silkscreen&display=swap"
     />
   </head>
   <body>
@@ -960,12 +960,20 @@ const initialPosts = initialEntries.map((entry) => ({
             <input id="st-x-url" type="text" />
           </div>
           <div class="field">
-            <label for="st-zenn-url">ZENN PROFILE URL</label>
-            <input id="st-zenn-url" type="text" />
+            <label for="st-linkedin-url">LINKEDIN PROFILE URL</label>
+            <input id="st-linkedin-url" type="text" />
           </div>
           <div class="field">
             <label for="st-artist-url">ARTIST SITE URL</label>
             <input id="st-artist-url" type="text" />
+          </div>
+          <div class="field">
+            <label for="st-contact-intro-en">CONTACT INTRO (EN — blank line between)</label>
+            <textarea id="st-contact-intro-en" rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label for="st-contact-intro-ja">CONTACT INTRO (JA — blank line between)</label>
+            <textarea id="st-contact-intro-ja" rows="3"></textarea>
           </div>
         </div>
 
@@ -1474,7 +1482,6 @@ const initialPosts = initialEntries.map((entry) => ({
     border: 1px solid #f59e0b;
     color: #fbbf24;
     background: rgba(245, 158, 11, 0.12);
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.68rem;
     font-weight: bold;
     letter-spacing: 0.06em;
@@ -1516,7 +1523,6 @@ const initialPosts = initialEntries.map((entry) => ({
     margin: 2px 0;
     border-top: 1px dashed var(--accent);
     border-bottom: 1px dashed var(--border);
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.62rem;
     letter-spacing: 0.05em;
     color: var(--text-dim);
@@ -1573,7 +1579,6 @@ const initialPosts = initialEntries.map((entry) => ({
 
   .wk-ja-badge {
     padding: 1px 6px;
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.64rem;
     letter-spacing: 0.05em;
     border: 1px solid var(--border);
@@ -1643,7 +1648,6 @@ const initialPosts = initialEntries.map((entry) => ({
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.66rem;
     letter-spacing: 0.06em;
     color: var(--text-dim);
@@ -1848,7 +1852,6 @@ const initialPosts = initialEntries.map((entry) => ({
     padding: 1px 5px;
     border: 1px solid var(--accent);
     color: var(--accent);
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.6rem;
     letter-spacing: 0.05em;
   }
@@ -2413,13 +2416,11 @@ const initialPosts = initialEntries.map((entry) => ({
     padding: 1px 5px;
     background: rgba(15, 15, 16, 0.88);
     border: 1px solid var(--border);
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.6rem;
     color: var(--text-muted);
   }
 
   .media-grid :global(.media-audio-label) {
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.75rem;
     color: var(--accent);
   }

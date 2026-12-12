@@ -9,7 +9,7 @@
   "emailDomain": "gmail.com",
   "githubUsername": "Kyoronginus",
   "xUrl": "https://x.com/kyoro_ina",
-  "zennProfileUrl": "https://zenn.dev/",
+  "linkedinUrl": "https://www.linkedin.com/",
   "discordUserId": "980689739143327764",
   "statusLabel": "BUILDING",
   "statusActivity": "dev.kyoronginus.com",
@@ -21,8 +21,8 @@
     "Creative tools, WebGL, and web builds."
   ],
   "heroNoteJa": [
-    "Kyoronginus（きょろ）の開発用個人サイト。",
-    "クリエイティブツール、WebGL、Web制作の記録。"
+    "Kyoronginusの開発ページです。",
+    "作ったものたちを公開しています。"
   ],
   "heroWorksPreview": "/assets/banners/uchinoko.webp",
   "heroWorksHoverPreview": "",
@@ -38,24 +38,22 @@
     "album": "Late night builds",
     "coverUrl": "",
     "trackUrl": "https://open.spotify.com/",
-    "statusEn": "ON REPEAT",
-    "statusJa": "よく聴く曲"
+    "statusEn": "On Repeat",
+    "statusJa": "On Repeat"
   },
   "profileMottoEn": [
-    "50% Artist, 50% CS.",
-    "Dev room."
+    "50% Computer Science, 50% Artist. But master of none"
   ],
   "profileMottoJa": [
-    "絵描き50%、情報系50%。",
-    "開発部屋。"
+  "50% Computer Science, 50% Artist. But master of none"
   ],
   "aboutIntroEn": [
     "Hi, I'm Kyoronginus (きょろ). This is my dev personal website — the engineering counterpart to kyoronginus.com.",
     "I build tools, web experiments, and creative software when I feel like it — mostly where illustration workflows meet coding, shaders, and desktop apps. Quick notes:"
   ],
   "aboutIntroJa": [
-    "こんにちは、Kyoronginus（きょろ）です。ここはイラスト制作の個人サイト kyoronginus.com の対になる開発・技術用の個人サイトです。",
-    "イラスト制作のワークフローとプログラミング・シェーダー・デスクトップアプリが交差する領域を中心に、気の向くままにツールやWeb実験作を作っています。自己紹介メモ："
+    "Kyoronginusです。このサイトには開発まわりのものをまとめています。",
+    "デスクトップアプリやiOSアプリ、WEBなどを気が向いた時に作っています。ざっくり自己紹介："
   ],
   "aboutFactsEn": [
     "Japanese-Indonesian. Born in Japan, currently living in Indonesia.",
@@ -65,11 +63,18 @@
     "Mainly writing TypeScript, Rust (Tauri / Axum), Astro, and Three.js / WebGL."
   ],
   "aboutFactsJa": [
-    "日本とインドネシアのミックス。日本生まれ、現在はインドネシア在住。",
-    "母語は日本語で、インドネシア語と英語も話せます。",
-    "普段は「きょろ」と呼ばれています。気軽にそう呼んでください。",
-    "夜型なので、コードや個人制作のほとんどは深夜に進めています。",
-    "主な使用技術は TypeScript、Rust（Tauri / Axum）、Astro、Three.js / WebGL。"
+    "日本とインドネシアのハーフです。日本生まれ、現在はインドネシア在住。大学卒業を機に日本へ戻る予定なので、お友達になってくれるとうれしいです。",
+    "Computer Science学部に在籍しています。データサイエンス専攻ですが、何かとソフトウェアを作る機会が多くSEに興味が傾いています…",
+    "趣味はお絵描きです。",
+    "母語は日本語。インドネシア語と英語も話せます。",
+    "普段は「きょろ」と呼ばれてるので、そのまま気軽に呼んでください。",
+    "よく書くのは JS/TS, Swift あたり。まだまだ勉強中です。"
+  ],
+  "contactIntroEn": [
+    "Feel free to reach out by email or via any of the links below if you want to chat about tools, WebGL experiments, or engineering work."
+  ],
+  "contactIntroJa": [
+    "開発まわりの相談など何かありましたら、以下のメールアドレス宛から気軽に連絡ください。"
   ],
   "externalFeeds": [
     {

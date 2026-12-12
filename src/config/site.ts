@@ -32,7 +32,7 @@ export interface SiteConfig {
   emailDomain: string;
   githubUsername: string;
   xUrl: string;
-  zennProfileUrl: string;
+  linkedinUrl: string;
   discordUserId?: string;
   statusLabel: string;
   statusActivity: string;
@@ -53,6 +53,8 @@ export interface SiteConfig {
   aboutIntroJa: string[];
   aboutFactsEn: string[];
   aboutFactsJa: string[];
+  contactIntroEn: string[];
+  contactIntroJa: string[];
   externalFeeds: ExternalFeedSource[];
 }
 

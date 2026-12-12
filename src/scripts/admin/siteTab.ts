@@ -83,8 +83,10 @@ export function initSiteTab(
   const elEmailDomain = document.getElementById('st-email-domain') as HTMLInputElement;
   const elGithubUser = document.getElementById('st-github-user') as HTMLInputElement;
   const elXUrl = document.getElementById('st-x-url') as HTMLInputElement;
-  const elZennUrl = document.getElementById('st-zenn-url') as HTMLInputElement;
+  const elLinkedinUrl = document.getElementById('st-linkedin-url') as HTMLInputElement;
   const elArtistUrl = document.getElementById('st-artist-url') as HTMLInputElement;
+  const elContactIntroEn = document.getElementById('st-contact-intro-en') as HTMLTextAreaElement;
+  const elContactIntroJa = document.getElementById('st-contact-intro-ja') as HTMLTextAreaElement;
   const elFeedsList = document.getElementById('st-feeds-list');
 
   const setDirty = (dirty: boolean) => {
@@ -295,8 +297,10 @@ export function initSiteTab(
     elEmailDomain.value = cfg.emailDomain;
     elGithubUser.value = cfg.githubUsername;
     elXUrl.value = cfg.xUrl;
-    elZennUrl.value = cfg.zennProfileUrl;
+    elLinkedinUrl.value = cfg.linkedinUrl || '';
     elArtistUrl.value = cfg.artistSiteUrl;
+    if (elContactIntroEn) elContactIntroEn.value = (cfg.contactIntroEn || []).join('\n\n');
+    if (elContactIntroJa) elContactIntroJa.value = (cfg.contactIntroJa || []).join('\n\n');
     setDirty(false);
     renderFeeds();
     populateAssetSelects();
@@ -383,8 +387,10 @@ export function initSiteTab(
       emailDomain: elEmailDomain.value.trim(),
       githubUsername: elGithubUser.value.trim(),
       xUrl: elXUrl.value.trim(),
-      zennProfileUrl: elZennUrl.value.trim(),
+      linkedinUrl: elLinkedinUrl.value.trim(),
       artistSiteUrl: elArtistUrl.value.trim(),
+      contactIntroEn: splitParagraphs(elContactIntroEn?.value || ''),
+      contactIntroJa: splitParagraphs(elContactIntroJa?.value || ''),
       externalFeeds: feeds,
     };
 

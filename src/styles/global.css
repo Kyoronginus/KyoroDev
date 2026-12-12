@@ -74,6 +74,13 @@ html[data-lang='ja'] body {
   line-height: 1.65;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 main {
   max-width: var(--content-max-width);
   width: var(--content-width);

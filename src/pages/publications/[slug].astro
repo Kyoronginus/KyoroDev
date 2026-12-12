@@ -20,7 +20,7 @@ const { pub, prevPub, nextPub } = Astro.props;
   <main class="detail-main">
     <div class="detail-back">
       <a href="/publications" class="badge-btn">
-        &larr; <span data-lang-only="en">ALL PUBLICATIONS</span><span data-lang-only="ja">論文一覧へ戻る</span>
+        &larr; <span data-lang-only="en">ALL PUBLICATIONS</span><span data-lang-only="ja">論文一覧へ</span>
       </a>
     </div>
 
@@ -214,7 +214,6 @@ const { pub, prevPub, nextPub } = Astro.props;
   }
 
   .pub-date {
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.82rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
@@ -242,7 +241,6 @@ const { pub, prevPub, nextPub } = Astro.props;
   }
 
   .pub-doi {
-    font-family: 'IBM Plex Mono', monospace;
     font-size: 0.78rem;
     color: var(--text-dim);
   }
