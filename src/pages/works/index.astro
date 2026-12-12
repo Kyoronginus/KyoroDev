@@ -72,6 +72,7 @@ const gameCount = countForCategory('game');
         const isDual = work.previewMode === 'dual' && work.gallery && work.gallery.length > 0;
         const searchText = [
           work.title,
+          work.titleJa || '',
           work.categoryLabel,
           work.year,
           work.summary,
@@ -95,7 +96,8 @@ const gameCount = countForCategory('game');
                 class="work-row-title"
                 transition:name={`project-title-${work.id}`}
               >
-                {work.title}
+                <span data-lang-only="en">{work.title}</span>
+                <span data-lang-only="ja">{work.titleJa || work.title}</span>
               </a>
               <span class="work-row-meta">
                 {work.categoryLabel.toUpperCase()} · {work.year}

@@ -40,7 +40,8 @@ const { project, prevProject, nextProject } = Astro.props;
     <section class="project-details-panel detail-reveal">
       <div class="title-category-row">
         <h1 class="project-title" transition:name={`project-title-${project.id}`}>
-          {project.title}
+          <span data-lang-only="en">{project.title}</span>
+          <span data-lang-only="ja">{project.titleJa || project.title}</span>
         </h1>
         <span
           class="detail-category-badge"
@@ -131,7 +132,10 @@ const { project, prevProject, nextProject } = Astro.props;
           <span class="pagination-sub">
             &larr; <span data-lang-only="en">PREVIOUS WORK</span><span data-lang-only="ja">前の制作物</span>
           </span>
-          <span class="pagination-title">{prevProject.title}</span>
+          <span class="pagination-title">
+            <span data-lang-only="en">{prevProject.title}</span>
+            <span data-lang-only="ja">{prevProject.titleJa || prevProject.title}</span>
+          </span>
           <div class="pagination-thumb-wrapper">
             <img
               src={prevProject.cover}
@@ -150,7 +154,10 @@ const { project, prevProject, nextProject } = Astro.props;
           <span class="pagination-sub">
             <span data-lang-only="en">NEXT WORK</span><span data-lang-only="ja">次の制作物</span> &rarr;
           </span>
-          <span class="pagination-title">{nextProject.title}</span>
+          <span class="pagination-title">
+            <span data-lang-only="en">{nextProject.title}</span>
+            <span data-lang-only="ja">{nextProject.titleJa || nextProject.title}</span>
+          </span>
           <div class="pagination-thumb-wrapper">
             <img
               src={nextProject.cover}

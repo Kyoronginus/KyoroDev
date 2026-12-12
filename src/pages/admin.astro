@@ -90,7 +90,7 @@ const initialPosts = initialEntries.map((entry) => ({
     <!-- Primary Admin Section Tabs -->
     <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
       <button type="button" class="section-filter-btn active" data-admin-tab="blog" role="tab" aria-selected="true">
-        BLOG <span class="filter-count">({initialPosts.length})</span>
+        BLOG <span class="filter-count" id="tab-blog-count">({initialPosts.length})</span>
       </button>
       <button type="button" class="section-filter-btn" data-admin-tab="works" role="tab" aria-selected="false">
         WORKS <span class="filter-count" id="tab-works-count">({projects.length})</span>
@@ -109,8 +109,10 @@ const initialPosts = initialEntries.map((entry) => ({
         <div class="panel-actions-left">
           <a href="/blog" class="badge-btn">BLOG ARCHIVE</a>
           <a href="/blog" class="badge-btn" id="ed-view-btn">VIEW POST -&gt;</a>
+          <span class="dirty-pill is-hidden" id="ed-dirty-pill">UNSAVED</span>
         </div>
         <div class="panel-actions-right">
+          <button type="button" class="badge-btn" id="ed-dup-btn">DUPLICATE</button>
           <button type="button" class="badge-btn" id="ed-export-btn">EXPORT .MD</button>
           <button type="button" class="badge-btn btn-danger" id="ed-delete-btn">DELETE</button>
           <button type="button" class="badge-btn btn-save" id="ed-save-btn">SAVE POST (⌘S)</button>
@@ -122,6 +124,17 @@ const initialPosts = initialEntries.map((entry) => ({
           <button type="button" class="badge-btn btn-new-post" id="ed-new-btn">
             + NEW POST
           </button>
+          <input
+            type="search"
+            id="ed-sidebar-search"
+            class="sidebar-search"
+            placeholder="Filter posts..."
+          />
+          <div class="sidebar-cat-filters sidebar-3col" role="group" aria-label="Filter blog status">
+            <button type="button" class="tb-btn is-active" data-ed-status-filter="all">ALL</button>
+            <button type="button" class="tb-btn" data-ed-status-filter="published">LIVE</button>
+            <button type="button" class="tb-btn" data-ed-status-filter="draft">DRAFT</button>
+          </div>
           <div class="sidebar-list" id="ed-post-list"></div>
         </aside>
 
@@ -152,9 +165,9 @@ const initialPosts = initialEntries.map((entry) => ({
               <input id="ed-summary" type="text" placeholder="One-sentence overview..." />
             </div>
             <div class="field field-wide">
-              <label for="ed-cover">COVER IMAGE (optional thumbnail &amp; header)</label>
-              <div class="cover-input-row">
-                <div class="cover-mini-thumb is-empty" id="ed-cover-thumb"><span>NO COVER</span></div>
+              <label for="ed-cover">COVER IMAGE (drop image onto box, upload, or paste URL)</label>
+              <div class="cover-input-row cover-dropzone" id="ed-cover-dropzone">
+                <div class="cover-mini-thumb is-empty" id="ed-cover-thumb" title="Click or drop cover image"><span>NO COVER</span></div>
                 <input id="ed-cover" type="text" placeholder="/assets/blog/cover.webp or https://..." />
                 <button type="button" class="tb-btn tb-btn-accent" id="ed-cover-upload-btn">UPLOAD</button>
                 <button type="button" class="tb-btn" id="ed-cover-clear-btn">CLEAR</button>
@@ -275,14 +288,14 @@ const initialPosts = initialEntries.map((entry) => ({
           <div class="sidebar-list" id="wk-list"></div>
         </aside>
 
-        <div class="editor-main" id="wk-editor-form" data-wk-lang-view="en">
+        <div class="editor-main" id="wk-editor-form" data-wk-lang-view="both">
           <!-- Blog-style Toolbar: Language Toggle, Media Upload/Library & Split Mode -->
           <div class="md-toolbar widget">
             <div class="toolbar-buttons">
               <div class="pane-modes" role="group" aria-label="Works language toggle">
-                <button type="button" class="tb-btn is-active" data-wk-lang-mode="en">EN</button>
+                <button type="button" class="tb-btn" data-wk-lang-mode="en">EN</button>
                 <button type="button" class="tb-btn" data-wk-lang-mode="ja">JA</button>
-                <button type="button" class="tb-btn" data-wk-lang-mode="both">BOTH</button>
+                <button type="button" class="tb-btn is-active" data-wk-lang-mode="both">BOTH</button>
               </div>
               <span class="wk-ja-badge" id="wk-ja-badge">JA READY</span>
               <span class="tb-sep" aria-hidden="true"></span>
@@ -455,37 +468,49 @@ const initialPosts = initialEntries.map((entry) => ({
               </div>
 
               <!-- Bilingual Copy -->
-              <div class="meta-grid widget">
+              <div class="meta-grid widget wk-copy-grid">
                 <div class="field-section-head field-wide label-row">
-                  <span>CONTENT COPY</span>
-                  <button type="button" class="tb-btn" id="wk-copy-en-ja-btn" title="Copy EN text into empty JA fields">
-                    COPY EN -&gt; JA
-                  </button>
+                  <span>CONTENT COPY (EN / JA)</span>
+                  <div class="toolbar-buttons">
+                    <div class="pane-modes" role="group" aria-label="Works copy language toggle">
+                      <button type="button" class="tb-btn" data-wk-lang-mode="en">EN</button>
+                      <button type="button" class="tb-btn" data-wk-lang-mode="ja">JA</button>
+                      <button type="button" class="tb-btn is-active" data-wk-lang-mode="both">BOTH</button>
+                    </div>
+                    <button type="button" class="tb-btn" id="wk-copy-en-ja-btn" title="Copy EN text into empty JA fields">
+                      COPY EN -&gt; JA
+                    </button>
+                  </div>
                 </div>
 
-                <div class="field" data-wk-lang-group="en">
+                <div class="field wk-lang-field field-wide" data-wk-lang-group="ja">
+                  <label for="wk-title-ja">PROJECT TITLE (JA — optional override)</label>
+                  <input id="wk-title-ja" type="text" placeholder="日本語表記のタイトル（空欄時はTITLEを使用）..." />
+                </div>
+
+                <div class="field wk-lang-field" data-wk-lang-group="en">
                   <label for="wk-summary">SUMMARY (EN)</label>
                   <input id="wk-summary" type="text" placeholder="One-line summary for detail header..." />
                 </div>
-                <div class="field" data-wk-lang-group="ja">
+                <div class="field wk-lang-field" data-wk-lang-group="ja">
                   <label for="wk-summary-ja">SUMMARY (JA)</label>
                   <input id="wk-summary-ja" type="text" placeholder="詳細ページのリード文..." />
                 </div>
 
-                <div class="field" data-wk-lang-group="en">
+                <div class="field wk-lang-field" data-wk-lang-group="en">
                   <label for="wk-desc-en">DESCRIPTION PARAGRAPHS (EN — blank line between; 1st shows on Home)</label>
                   <textarea id="wk-desc-en" rows="5"></textarea>
                 </div>
-                <div class="field" data-wk-lang-group="ja">
+                <div class="field wk-lang-field" data-wk-lang-group="ja">
                   <label for="wk-desc-ja">DESCRIPTION PARAGRAPHS (JA — blank line between; 1st shows on Home)</label>
                   <textarea id="wk-desc-ja" rows="5"></textarea>
                 </div>
 
-                <div class="field" data-wk-lang-group="en">
+                <div class="field wk-lang-field" data-wk-lang-group="en">
                   <label for="wk-highlights-en">KEY DETAILS (EN — one bullet per line)</label>
                   <textarea id="wk-highlights-en" rows="4"></textarea>
                 </div>
-                <div class="field" data-wk-lang-group="ja">
+                <div class="field wk-lang-field" data-wk-lang-group="ja">
                   <label for="wk-highlights-ja">KEY DETAILS (JA — one bullet per line)</label>
                   <textarea id="wk-highlights-ja" rows="4"></textarea>
                 </div>
@@ -521,9 +546,12 @@ const initialPosts = initialEntries.map((entry) => ({
         <div class="panel-actions-left">
           <a href="/publications" class="badge-btn">ALL PUBLICATIONS</a>
           <a href="/publications" class="badge-btn" id="pb-view-link">VIEW PAPER -&gt;</a>
+          <span class="sub-note">Drag or use ↑↓ to reorder papers.</span>
+          <span class="dirty-pill is-hidden" id="pb-dirty-pill">UNSAVED</span>
         </div>
         <div class="panel-actions-right">
           <button type="button" class="badge-btn" id="pb-save-order-btn" disabled>SAVE ORDER</button>
+          <button type="button" class="badge-btn" id="pb-dup-btn">DUPLICATE</button>
           <button type="button" class="badge-btn btn-danger" id="pb-delete-btn">DELETE</button>
           <button type="button" class="badge-btn btn-save" id="pb-save-btn">SAVE PAPER (⌘S)</button>
         </div>
@@ -534,94 +562,173 @@ const initialPosts = initialEntries.map((entry) => ({
           <button type="button" class="badge-btn btn-new-post" id="pb-new-btn">
             + NEW PAPER
           </button>
+          <input
+            type="search"
+            id="pb-sidebar-search"
+            class="sidebar-search"
+            placeholder="Filter papers..."
+          />
           <div class="sidebar-list" id="pb-list"></div>
         </aside>
 
-        <div class="editor-main">
-          <div class="meta-grid widget">
-            <div class="field field-wide">
-              <label for="pb-title">PAPER TITLE</label>
-              <input id="pb-title" type="text" />
+        <div class="editor-main" id="pb-editor-form" data-pb-lang-view="both">
+          <div class="md-toolbar widget">
+            <div class="toolbar-buttons">
+              <div class="pane-modes" role="group" aria-label="Publications language toggle">
+                <button type="button" class="tb-btn" data-pb-lang-mode="en">EN</button>
+                <button type="button" class="tb-btn" data-pb-lang-mode="ja">JA</button>
+                <button type="button" class="tb-btn is-active" data-pb-lang-mode="both">BOTH</button>
+              </div>
+              <span class="wk-ja-badge" id="pb-ja-badge">JA READY</span>
             </div>
-            <div class="field">
-              <label for="pb-id">ID / URL SLUG</label>
-              <input id="pb-id" type="text" />
+
+            <div class="pane-modes" role="group" aria-label="Publications layout mode">
+              <button type="button" class="tb-btn is-active" data-pb-pane-mode="split">SPLIT</button>
+              <button type="button" class="tb-btn" data-pb-pane-mode="write">WRITE</button>
+              <button type="button" class="tb-btn" data-pb-pane-mode="preview">PREVIEW</button>
             </div>
-            <div class="field">
-              <label for="pb-year">YEAR</label>
-              <input id="pb-year" type="text" placeholder="2025" />
+          </div>
+
+          <div class="md-panes wk-panes" id="pb-panes" data-mode="split">
+            <div class="wk-write-column">
+              <div class="meta-grid widget">
+                <div class="field-section-head field-wide">PAPER METADATA &amp; VENUE</div>
+                <div class="field field-wide">
+                  <label for="pb-title">PAPER TITLE</label>
+                  <input id="pb-title" type="text" />
+                </div>
+                <div class="field">
+                  <label for="pb-id">ID / URL SLUG</label>
+                  <input id="pb-id" type="text" />
+                </div>
+                <div class="field">
+                  <label for="pb-year">YEAR</label>
+                  <input id="pb-year" type="text" placeholder="2025" />
+                </div>
+                <div class="field">
+                  <label for="pb-publisher">PUBLISHER</label>
+                  <input id="pb-publisher" type="text" placeholder="IEEE" />
+                </div>
+                <div class="field">
+                  <label for="pb-venue">SHORT VENUE BADGE</label>
+                  <input id="pb-venue" type="text" placeholder="ICORIS 2025" />
+                </div>
+                <div class="field field-wide">
+                  <label for="pb-venue-full">FULL CONFERENCE / JOURNAL NAME</label>
+                  <input id="pb-venue-full" type="text" />
+                </div>
+                <div class="field">
+                  <label for="pb-doi">DOI (optional)</label>
+                  <input id="pb-doi" type="text" placeholder="10.1109/..." />
+                </div>
+                <div class="field">
+                  <label for="pb-url">EXTERNAL PAPER URL</label>
+                  <input id="pb-url" type="text" placeholder="https://ieeexplore.ieee.org/document/..." />
+                </div>
+
+                <div class="field field-wide">
+                  <label for="pb-tags-input">KEYWORDS / TAGS</label>
+                  <div class="stack-chip-box">
+                    <div class="stack-chips" id="pb-tags-chips"></div>
+                    <div class="stack-input-row">
+                      <input
+                        id="pb-tags-input"
+                        type="text"
+                        placeholder="Type keyword (e.g. Deep Learning) and press Enter or comma..."
+                      />
+                      <button type="button" class="tb-btn tb-btn-accent" id="pb-tags-add-btn">
+                        + ADD
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="meta-grid widget">
+                <div class="field-section-head field-wide label-row">
+                  <span>BILINGUAL CONTENT &amp; ABSTRACT (EN / JA)</span>
+                  <div class="toolbar-buttons">
+                    <div class="pane-modes" role="group" aria-label="Publication copy language">
+                      <button type="button" class="tb-btn" data-pb-lang-mode="en">EN</button>
+                      <button type="button" class="tb-btn" data-pb-lang-mode="ja">JA</button>
+                      <button type="button" class="tb-btn is-active" data-pb-lang-mode="both">BOTH</button>
+                    </div>
+                    <button type="button" class="tb-btn" id="pb-copy-en-ja-btn">COPY EN -&gt; JA</button>
+                  </div>
+                </div>
+
+                <div class="field wk-lang-field" data-pb-lang-group="en">
+                  <label for="pb-date-en">PUBLISHED DATE (EN)</label>
+                  <input id="pb-date-en" type="text" placeholder="September 2025" />
+                </div>
+                <div class="field wk-lang-field" data-pb-lang-group="ja">
+                  <label for="pb-date-ja">PUBLISHED DATE (JA)</label>
+                  <input id="pb-date-ja" type="text" placeholder="2025年9月" />
+                </div>
+
+                <div class="field wk-lang-field" data-pb-lang-group="en">
+                  <label for="pb-role-en">ROLE (EN)</label>
+                  <input id="pb-role-en" type="text" placeholder="Author & Presenter" />
+                </div>
+                <div class="field wk-lang-field" data-pb-lang-group="ja">
+                  <label for="pb-role-ja">ROLE (JA)</label>
+                  <input id="pb-role-ja" type="text" placeholder="著者・発表者" />
+                </div>
+
+                <div class="field wk-lang-field" data-pb-lang-group="en">
+                  <label for="pb-url-label-en">BUTTON LABEL (EN)</label>
+                  <input id="pb-url-label-en" type="text" placeholder="READ ON IEEE XPLORE" />
+                </div>
+                <div class="field wk-lang-field" data-pb-lang-group="ja">
+                  <label for="pb-url-label-ja">BUTTON LABEL (JA)</label>
+                  <input id="pb-url-label-ja" type="text" placeholder="IEEE Xploreで論文を読む" />
+                </div>
+
+                <div class="field wk-lang-field" data-pb-lang-group="en">
+                  <label for="pb-summary-en">CARD SUMMARY (EN)</label>
+                  <textarea id="pb-summary-en" rows="3"></textarea>
+                </div>
+                <div class="field wk-lang-field" data-pb-lang-group="ja">
+                  <label for="pb-summary-ja">CARD SUMMARY (JA)</label>
+                  <textarea id="pb-summary-ja" rows="3"></textarea>
+                </div>
+
+                <div class="field wk-lang-field" data-pb-lang-group="en">
+                  <label for="pb-abstract-en">ABSTRACT PARAGRAPHS (EN — blank line between)</label>
+                  <textarea id="pb-abstract-en" rows="6"></textarea>
+                </div>
+                <div class="field wk-lang-field" data-pb-lang-group="ja">
+                  <label for="pb-abstract-ja">ABSTRACT PARAGRAPHS (JA — blank line between)</label>
+                  <textarea id="pb-abstract-ja" rows="6"></textarea>
+                </div>
+
+                <div class="field wk-lang-field" data-pb-lang-group="en">
+                  <label for="pb-highlights-en">KEY CONTRIBUTIONS (EN — one per line)</label>
+                  <textarea id="pb-highlights-en" rows="4"></textarea>
+                </div>
+                <div class="field wk-lang-field" data-pb-lang-group="ja">
+                  <label for="pb-highlights-ja">KEY CONTRIBUTIONS (JA — one per line)</label>
+                  <textarea id="pb-highlights-ja" rows="4"></textarea>
+                </div>
+              </div>
             </div>
-            <div class="field">
-              <label for="pb-publisher">PUBLISHER</label>
-              <input id="pb-publisher" type="text" placeholder="IEEE" />
-            </div>
-            <div class="field">
-              <label for="pb-venue">SHORT VENUE BADGE</label>
-              <input id="pb-venue" type="text" placeholder="ICORIS 2025" />
-            </div>
-            <div class="field field-wide">
-              <label for="pb-venue-full">FULL CONFERENCE / JOURNAL NAME</label>
-              <input id="pb-venue-full" type="text" />
-            </div>
-            <div class="field">
-              <label for="pb-date-en">PUBLISHED DATE (EN)</label>
-              <input id="pb-date-en" type="text" placeholder="September 2025" />
-            </div>
-            <div class="field">
-              <label for="pb-date-ja">PUBLISHED DATE (JA)</label>
-              <input id="pb-date-ja" type="text" placeholder="2025年9月" />
-            </div>
-            <div class="field">
-              <label for="pb-role-en">ROLE (EN)</label>
-              <input id="pb-role-en" type="text" placeholder="Author & Presenter" />
-            </div>
-            <div class="field">
-              <label for="pb-role-ja">ROLE (JA)</label>
-              <input id="pb-role-ja" type="text" placeholder="著者・発表者" />
-            </div>
-            <div class="field">
-              <label for="pb-doi">DOI (optional)</label>
-              <input id="pb-doi" type="text" placeholder="10.1109/..." />
-            </div>
-            <div class="field">
-              <label for="pb-url">EXTERNAL PAPER URL</label>
-              <input id="pb-url" type="text" placeholder="https://ieeexplore.ieee.org/document/..." />
-            </div>
-            <div class="field">
-              <label for="pb-url-label-en">BUTTON LABEL (EN)</label>
-              <input id="pb-url-label-en" type="text" placeholder="READ ON IEEE XPLORE" />
-            </div>
-            <div class="field">
-              <label for="pb-url-label-ja">BUTTON LABEL (JA)</label>
-              <input id="pb-url-label-ja" type="text" placeholder="IEEE Xploreで論文を読む" />
-            </div>
-            <div class="field field-wide">
-              <label for="pb-tags">KEYWORDS / TAGS (comma separated)</label>
-              <input id="pb-tags" type="text" placeholder="Ensemble CNN, Deep Learning" />
-            </div>
-            <div class="field">
-              <label for="pb-summary-en">CARD SUMMARY (EN)</label>
-              <textarea id="pb-summary-en" rows="3"></textarea>
-            </div>
-            <div class="field">
-              <label for="pb-summary-ja">CARD SUMMARY (JA)</label>
-              <textarea id="pb-summary-ja" rows="3"></textarea>
-            </div>
-            <div class="field">
-              <label for="pb-abstract-en">ABSTRACT PARAGRAPHS (EN — blank line between)</label>
-              <textarea id="pb-abstract-en" rows="6"></textarea>
-            </div>
-            <div class="field">
-              <label for="pb-abstract-ja">ABSTRACT PARAGRAPHS (JA — blank line between)</label>
-              <textarea id="pb-abstract-ja" rows="6"></textarea>
-            </div>
-            <div class="field">
-              <label for="pb-highlights-en">KEY CONTRIBUTIONS (EN — one per line)</label>
-              <textarea id="pb-highlights-en" rows="4"></textarea>
-            </div>
-            <div class="field">
-              <label for="pb-highlights-ja">KEY CONTRIBUTIONS (JA — one per line)</label>
-              <textarea id="pb-highlights-ja" rows="4"></textarea>
+
+            <div class="md-pane wk-preview-pane widget">
+              <div class="pane-label">
+                <span>LIVE PREVIEW</span>
+                <div class="wk-preview-controls">
+                  <div class="pane-modes" role="group" aria-label="Publication preview scope">
+                    <button type="button" class="tb-btn is-active" data-pb-preview-view="both">BOTH</button>
+                    <button type="button" class="tb-btn" data-pb-preview-view="card">CARD</button>
+                    <button type="button" class="tb-btn" data-pb-preview-view="detail">DETAIL</button>
+                  </div>
+                  <div class="pane-modes" role="group" aria-label="Publication preview language">
+                    <button type="button" class="tb-btn is-active" data-pb-preview-lang="en">EN</button>
+                    <button type="button" class="tb-btn" data-pb-preview-lang="ja">JA</button>
+                  </div>
+                </div>
+              </div>
+              <div class="wk-preview-stage" id="pb-preview-stage"></div>
             </div>
           </div>
         </div>
@@ -633,13 +740,16 @@ const initialPosts = initialEntries.map((entry) => ({
       <div class="panel-actions-bar">
         <div class="panel-actions-left">
           <span class="sub-note">Edits src/data/site.json (Hero, About, Contact, Socials, External Feeds).</span>
+          <span class="dirty-pill is-hidden" id="st-dirty-pill">UNSAVED</span>
         </div>
         <div class="panel-actions-right">
           <button type="button" class="badge-btn btn-save" id="st-save-btn">SAVE SETTINGS (⌘S)</button>
         </div>
       </div>
 
-      <div class="site-grid">
+      <input type="file" id="st-img-upload-file" accept="image/*" hidden />
+
+      <div class="site-grid" id="st-editor-form">
         <div class="meta-grid widget">
           <div class="field-section-head field-wide">IDENTITY &amp; STATUS</div>
           <div class="field">
@@ -674,11 +784,12 @@ const initialPosts = initialEntries.map((entry) => ({
 
         <div class="meta-grid widget">
           <div class="field-section-head field-wide">
-            HERO SECTION (3D letters available in public/assets/3D: A, D, E, G, N, P, R, V)
+            HERO SECTION (3D letters in public/assets/3D: A, D, E, G, N, P, R, V)
           </div>
           <div class="field">
             <label for="st-hero-word">3D LETTER WORD</label>
             <input id="st-hero-word" type="text" />
+            <span class="pane-hint" id="st-hero-word-check">Checking 3D models...</span>
           </div>
           <div class="field">
             <label for="st-hero-bg-word">BACKDROP STATIC WORD</label>
@@ -692,22 +803,47 @@ const initialPosts = initialEntries.map((entry) => ({
             <label for="st-works-max-visible">HOME WORKS MAX VISIBLE</label>
             <input id="st-works-max-visible" type="number" min="1" max="24" />
           </div>
-          <div class="field">
-            <label for="st-hero-works-preview">HERO WORKS WINDOW IMAGE</label>
-            <input id="st-hero-works-preview" type="text" />
+
+          <div class="field field-wide">
+            <label for="st-hero-works-preview">02 WORKS HERO WINDOW DEFAULT IMAGE</label>
+            <div class="cover-input-row">
+              <div class="cover-mini-thumb is-empty" id="st-hero-works-thumb"><span>NO IMG</span></div>
+              <input id="st-hero-works-preview" type="text" placeholder="/assets/banners/uchinoko.webp" />
+              <select class="st-asset-select" data-st-asset-select="st-hero-works-preview" aria-label="Pick asset for hero works window"></select>
+              <button type="button" class="tb-btn tb-btn-accent" data-st-img-upload="st-hero-works-preview">UPLOAD</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="st-hero-works-hover">HERO WORKS HOVER IMAGE</label>
-            <input id="st-hero-works-hover" type="text" />
+
+          <div class="field field-wide">
+            <label for="st-hero-works-hover">02 WORKS HOVER OVERLAY IMAGE (optional — leave blank to disable hover swap)</label>
+            <div class="cover-input-row">
+              <div class="cover-mini-thumb is-empty" id="st-hero-works-hover-thumb"><span>NONE</span></div>
+              <input id="st-hero-works-hover" type="text" placeholder="Optional hover image..." />
+              <select class="st-asset-select" data-st-asset-select="st-hero-works-hover" aria-label="Pick asset for hero works hover"></select>
+              <button type="button" class="tb-btn" data-st-img-clear="st-hero-works-hover">CLEAR</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="st-hero-blog-preview">HERO BLOG WINDOW IMAGE</label>
-            <input id="st-hero-blog-preview" type="text" />
+
+          <div class="field field-wide">
+            <label for="st-hero-blog-preview">03 BLOG HERO WINDOW DEFAULT IMAGE</label>
+            <div class="cover-input-row">
+              <div class="cover-mini-thumb is-empty" id="st-hero-blog-thumb"><span>NO IMG</span></div>
+              <input id="st-hero-blog-preview" type="text" placeholder="/assets/projects/kyororoom.png" />
+              <select class="st-asset-select" data-st-asset-select="st-hero-blog-preview" aria-label="Pick asset for hero blog window"></select>
+              <button type="button" class="tb-btn tb-btn-accent" data-st-img-upload="st-hero-blog-preview">UPLOAD</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="st-hero-blog-hover">HERO BLOG HOVER IMAGE</label>
-            <input id="st-hero-blog-hover" type="text" />
+
+          <div class="field field-wide">
+            <label for="st-hero-blog-hover">03 BLOG HOVER OVERLAY IMAGE (optional — leave blank to disable hover swap)</label>
+            <div class="cover-input-row">
+              <div class="cover-mini-thumb is-empty" id="st-hero-blog-hover-thumb"><span>NONE</span></div>
+              <input id="st-hero-blog-hover" type="text" placeholder="Optional hover image..." />
+              <select class="st-asset-select" data-st-asset-select="st-hero-blog-hover" aria-label="Pick asset for hero blog hover"></select>
+              <button type="button" class="tb-btn" data-st-img-clear="st-hero-blog-hover">CLEAR</button>
+            </div>
           </div>
+
           <div class="field">
             <label for="st-hero-note-en">CORNER NOTE (EN — one line per line)</label>
             <textarea id="st-hero-note-en" rows="3"></textarea>
@@ -720,7 +856,7 @@ const initialPosts = initialEntries.map((entry) => ({
 
         <div class="meta-grid widget">
           <div class="field-section-head field-wide label-row">
-            <span>SPOTIFY MODULE (ABOUT SECTION)</span>
+            <span>SPOTIFY MODULE (ABOUT SIDEBAR)</span>
             <label class="draft-check">
               <input id="st-sp-enabled" type="checkbox" />
               <span>SHOW SPOTIFY WIDGET</span>
@@ -757,7 +893,11 @@ const initialPosts = initialEntries.map((entry) => ({
           </div>
           <div class="field">
             <label for="st-sp-cover-url">FALLBACK COVER ART URL (optional)</label>
-            <input id="st-sp-cover-url" type="text" placeholder="https://i.scdn.co/image/..." />
+            <div class="cover-input-row">
+              <div class="cover-mini-thumb is-empty" id="st-sp-cover-thumb"><span>VINYL</span></div>
+              <input id="st-sp-cover-url" type="text" placeholder="https://i.scdn.co/image/..." />
+              <button type="button" class="tb-btn" data-st-img-clear="st-sp-cover-url">CLEAR</button>
+            </div>
           </div>
           <div class="field">
             <label for="st-sp-status-en">IDLE BADGE LABEL (EN)</label>
@@ -1357,6 +1497,10 @@ const initialPosts = initialEntries.map((entry) => ({
     gap: 4px;
   }
 
+  .sidebar-cat-filters.sidebar-3col {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .sidebar-cat-filters .tb-btn {
     padding: 3px 4px;
     font-size: 0.68rem;
@@ -1457,12 +1601,24 @@ const initialPosts = initialEntries.map((entry) => ({
     display: none;
   }
 
+  .wk-panes[data-mode='split'] .wk-lang-field {
+    grid-column: 1 / -1;
+  }
+
   .wk-preview-pane {
     position: sticky;
     top: 16px;
     max-height: calc(100vh - 32px);
     overflow-y: auto;
     align-self: start;
+    container-type: inline-size;
+  }
+
+  @container (max-width: 540px) {
+    .wk-preview-stage :global(.wk-prev-row) {
+      grid-template-columns: 1fr !important;
+      gap: 10px;
+    }
   }
 
   .wk-preview-controls {
@@ -1962,15 +2118,53 @@ const initialPosts = initialEntries.map((entry) => ({
     align-items: center;
   }
 
-  /* Language visibility inside Works form */
+  /* Language visibility inside Works & Publications forms */
   #wk-editor-form[data-wk-lang-view='en'] [data-wk-lang-group='ja'],
-  #wk-editor-form[data-wk-lang-view='ja'] [data-wk-lang-group='en'] {
+  #wk-editor-form[data-wk-lang-view='ja'] [data-wk-lang-group='en'],
+  #pb-editor-form[data-pb-lang-view='en'] [data-pb-lang-group='ja'],
+  #pb-editor-form[data-pb-lang-view='ja'] [data-pb-lang-group='en'] {
     display: none;
   }
 
   #wk-editor-form[data-wk-lang-view='en'] [data-wk-lang-group='en'],
-  #wk-editor-form[data-wk-lang-view='ja'] [data-wk-lang-group='ja'] {
+  #wk-editor-form[data-wk-lang-view='ja'] [data-wk-lang-group='ja'],
+  #pb-editor-form[data-pb-lang-view='en'] [data-pb-lang-group='en'],
+  #pb-editor-form[data-pb-lang-view='ja'] [data-pb-lang-group='ja'] {
     grid-column: 1 / -1;
+  }
+
+  .st-asset-select {
+    width: auto !important;
+    max-width: 210px;
+    padding: 6px 8px !important;
+    font-size: 0.74rem !important;
+  }
+
+  .feed-edit-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .pane-hint.is-ok {
+    color: var(--accent);
+  }
+
+  .pane-hint.is-warn {
+    color: #fbbf24;
+  }
+
+  .cover-dropzone {
+    padding: 6px;
+    border: 1px dashed var(--border-subtle);
+    background: var(--bg);
+  }
+
+  .cover-dropzone.is-drop-active {
+    border-color: var(--accent);
+    background: rgba(55, 193, 62, 0.06);
   }
 
   .field textarea {
@@ -2475,6 +2669,31 @@ const initialPosts = initialEntries.map((entry) => ({
     margin: 14px 0;
   }
 
+  .preview-body :global(hr) {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .preview-body :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 0.84rem;
+  }
+
+  .preview-body :global(th),
+  .preview-body :global(td) {
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    text-align: left;
+  }
+
+  .preview-body :global(th) {
+    background: var(--bg);
+    color: var(--text-strong);
+  }
+
   @media (max-width: 960px) {
     .editor-workspace,
     .md-panes,
@@ -2505,7 +2724,9 @@ const initialPosts = initialEntries.map((entry) => ({
 
   let activeTab: TabId = 'blog';
   const savers: Partial<Record<TabId, () => Promise<void>>> = {};
+  const dirtyChecks: Array<() => boolean> = [];
   let keydownBound = false;
+  let unloadBound = false;
 
   function initAdminDashboard() {
     const root = document.querySelector<HTMLElement>('[data-admin-root]');
@@ -2569,17 +2790,23 @@ const initialPosts = initialEntries.map((entry) => ({
     const worksCtrl = initWorksTab(ctx, bootstrap.works || [], {
       homeLimit: bootstrap.site?.worksMaxVisible ?? 6,
     });
-    savers.blog = initBlogTab(ctx, bootstrap.posts || []).save;
-    savers.works = worksCtrl.save;
-    savers.publications = initPublicationsTab(ctx, bootstrap.publications || []).save;
-    savers.site = initSiteTab(ctx, bootstrap.site || {}, {
+    const blogCtrl = initBlogTab(ctx, bootstrap.posts || []);
+    const pubsCtrl = initPublicationsTab(ctx, bootstrap.publications || []);
+    const siteCtrl = initSiteTab(ctx, bootstrap.site || {}, {
       onWorksMaxVisibleChange: (limit) => worksCtrl.setHomeLimit(limit),
-    }).save;
+    });
+
+    savers.blog = blogCtrl.save;
+    savers.works = worksCtrl.save;
+    savers.publications = pubsCtrl.save;
+    savers.site = siteCtrl.save;
+    dirtyChecks.length = 0;
+    dirtyChecks.push(blogCtrl.isDirty, worksCtrl.isDirty, pubsCtrl.isDirty, siteCtrl.isDirty);
 
     const tabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-admin-tab]'));
     const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-admin-panel]'));
 
-    const switchTab = (next: TabId) => {
+    const switchTab = (next: TabId, syncUrl = true) => {
       activeTab = next;
       tabBtns.forEach((b) => {
         const active = b.dataset.adminTab === next;
@@ -2589,6 +2816,11 @@ const initialPosts = initialEntries.map((entry) => ({
       panels.forEach((p) => {
         p.classList.toggle('is-hidden', p.dataset.adminPanel !== next);
       });
+      if (syncUrl) {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('tab', next);
+        window.history.replaceState({}, '', `${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
+      }
     };
 
     tabBtns.forEach((btn) => {
@@ -2601,7 +2833,17 @@ const initialPosts = initialEntries.map((entry) => ({
     const params = new URLSearchParams(window.location.search);
     const reqTab = params.get('tab');
     if (reqTab === 'works' || reqTab === 'publications' || reqTab === 'site' || reqTab === 'blog') {
-      switchTab(reqTab);
+      switchTab(reqTab, false);
+    }
+
+    if (!unloadBound) {
+      unloadBound = true;
+      window.addEventListener('beforeunload', (e) => {
+        if (dirtyChecks.some((fn) => fn())) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
     }
 
     elGitToggleBtn?.addEventListener('click', () => {

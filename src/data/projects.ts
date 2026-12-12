@@ -10,6 +10,7 @@ export interface ProjectGalleryItem {
 export interface ProjectItem {
   id: string;
   title: string;
+  titleJa?: string;
   year: string;
   category: ProjectCategory;
   categoryLabel: string;

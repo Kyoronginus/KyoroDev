@@ -1,5 +1,6 @@
 import {
   apiJson,
+  bindFileDropTarget,
   escapeHtml,
   formatBytes,
   isSafeMediaUrl,
@@ -57,18 +58,35 @@ function renderMarkdownPreview(md: string): string {
   const html: string[] = [];
   let inCode = false;
   let codeBuf: string[] = [];
-  let inList = false;
+  let listType: 'ul' | 'ol' | null = null;
+  let tableRows: string[][] = [];
 
   const flushList = () => {
-    if (inList) {
-      html.push('</ul>');
-      inList = false;
+    if (listType) {
+      html.push(`</${listType}>`);
+      listType = null;
     }
+  };
+
+  const flushTable = () => {
+    if (!tableRows.length) return;
+    const isSeparatorRow = (cells: string[]) => cells.every((c) => /^:?-+:?$/.test(c.trim()));
+    const header = tableRows[0];
+    const bodyRows = tableRows.length > 1 && isSeparatorRow(tableRows[1]) ? tableRows.slice(2) : tableRows.slice(1);
+    html.push(
+      `<table><thead><tr>${header
+        .map((c) => `<th>${formatInline(c)}</th>`)
+        .join('')}</tr></thead><tbody>${bodyRows
+        .map((row) => `<tr>${row.map((c) => `<td>${formatInline(c)}</td>`).join('')}</tr>`)
+        .join('')}</tbody></table>`
+    );
+    tableRows = [];
   };
 
   for (const line of lines) {
     if (line.trim().startsWith('```')) {
       flushList();
+      flushTable();
       if (!inCode) {
         inCode = true;
         codeBuf = [];
@@ -87,6 +105,24 @@ function renderMarkdownPreview(md: string): string {
     const trimmed = line.trim();
     if (!trimmed) {
       flushList();
+      flushTable();
+      continue;
+    }
+
+    if (/^\|.+\|$/.test(trimmed)) {
+      flushList();
+      const cells = trimmed
+        .slice(1, -1)
+        .split('|')
+        .map((c) => c.trim());
+      tableRows.push(cells);
+      continue;
+    }
+    flushTable();
+
+    if (/^([-*_])\1{2,}$/.test(trimmed)) {
+      flushList();
+      html.push('<hr />');
       continue;
     }
 
@@ -132,11 +168,19 @@ function renderMarkdownPreview(md: string): string {
       flushList();
       html.push(`<blockquote>${formatInline(trimmed.slice(2))}</blockquote>`);
     } else if (/^[-*]\s+/.test(trimmed)) {
-      if (!inList) {
+      if (listType !== 'ul') {
+        flushList();
         html.push('<ul>');
-        inList = true;
+        listType = 'ul';
       }
       html.push(`<li>${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
+    } else if (/^\d+\.\s+/.test(trimmed)) {
+      if (listType !== 'ol') {
+        flushList();
+        html.push('<ol>');
+        listType = 'ol';
+      }
+      html.push(`<li>${formatInline(trimmed.replace(/^\d+\.\s+/, ''))}</li>`);
     } else {
       flushList();
       html.push(`<p>${formatInline(trimmed)}</p>`);
@@ -144,6 +188,7 @@ function renderMarkdownPreview(md: string): string {
   }
 
   flushList();
+  flushTable();
   if (inCode) {
     html.push(`<pre><code>${escapeHtml(codeBuf.join('\n'))}</code></pre>`);
   }
@@ -154,12 +199,17 @@ function renderMarkdownPreview(md: string): string {
 export function initBlogTab(
   ctx: AdminContext,
   initialPosts: EditorPost[]
-): { save: () => Promise<void> } {
+): { save: () => Promise<void>; isDirty: () => boolean } {
   let posts = [...initialPosts];
   let mediaFiles: MediaAsset[] = [];
   let originalSlug = '';
   let isNewPost = false;
+  let formDirty = false;
+  let statusFilter: 'all' | 'published' | 'draft' = 'all';
 
+  const elTabCount = document.getElementById('tab-blog-count');
+  const elDirtyPill = document.getElementById('ed-dirty-pill');
+  const elSidebarSearch = document.getElementById('ed-sidebar-search') as HTMLInputElement | null;
   const elList = document.getElementById('ed-post-list');
   const elTitle = document.getElementById('ed-title') as HTMLInputElement;
   const elSlug = document.getElementById('ed-slug') as HTMLInputElement;
@@ -167,6 +217,7 @@ export function initBlogTab(
   const elReadTime = document.getElementById('ed-readtime') as HTMLInputElement;
   const elTags = document.getElementById('ed-tags') as HTMLInputElement;
   const elSummary = document.getElementById('ed-summary') as HTMLInputElement;
+  const elCoverDropzone = document.getElementById('ed-cover-dropzone');
   const elCover = document.getElementById('ed-cover') as HTMLInputElement;
   const elCoverThumb = document.getElementById('ed-cover-thumb');
   const elCoverUploadBtn = document.getElementById('ed-cover-upload-btn');
@@ -194,6 +245,11 @@ export function initBlogTab(
   const elMediaUrlInsertBtn = document.getElementById('ed-media-url-insert-btn');
   const elMediaUrlCoverBtn = document.getElementById('ed-media-url-cover-btn');
   const elMediaGrid = document.getElementById('ed-media-grid');
+
+  const setDirty = (dirty: boolean) => {
+    formDirty = dirty;
+    elDirtyPill?.classList.toggle('is-hidden', !dirty);
+  };
 
   const syncCoverVisuals = () => {
     const coverUrl = elCover.value.trim();
@@ -227,7 +283,7 @@ export function initBlogTab(
     if (elPreviewBody) elPreviewBody.innerHTML = renderMarkdownPreview(elBody.value);
     if (elViewBtn) {
       const slug = elSlug.value.trim();
-      elViewBtn.href = slug && !elDraft.checked ? `/blog/${slug}` : '/blog';
+      elViewBtn.href = !isNewPost && slug && !elDraft.checked ? `/blog/${slug}` : '/blog';
     }
   };
 
@@ -240,6 +296,7 @@ export function initBlogTab(
     const trail = after.length > 0 && !after.startsWith('\n') ? '\n\n' : '\n';
     elBody.setRangeText(`${lead}${snippet}${trail}`, start, end, 'end');
     elBody.focus();
+    setDirty(true);
     syncPreview();
   };
 
@@ -293,6 +350,7 @@ export function initBlogTab(
         coverBtn.textContent = 'COVER';
         coverBtn.addEventListener('click', () => {
           elCover.value = item.url;
+          setDirty(true);
           syncPreview();
           ctx.setStatus(`Set cover image to ${item.url}`, 'ok');
         });
@@ -350,6 +408,7 @@ export function initBlogTab(
 
       if (mode === 'cover' && lastAsset) {
         elCover.value = lastAsset.url;
+        setDirty(true);
         syncPreview();
         ctx.setStatus(`Uploaded cover to public/assets/blog/${lastAsset.name}`, 'ok');
       } else if (snippets.length > 0) {
@@ -376,6 +435,7 @@ export function initBlogTab(
       );
       if (elCover.value.trim() === `/assets/blog/${name}`) {
         elCover.value = '';
+        setDirty(true);
         syncPreview();
       }
       await Promise.all([refreshMediaLibrary(), ctx.refreshGitStatus()]);
@@ -386,15 +446,37 @@ export function initBlogTab(
   };
 
   const renderSidebar = () => {
+    if (elTabCount) elTabCount.textContent = `(${posts.length})`;
     if (!elList) return;
     elList.innerHTML = '';
-    for (const p of posts) {
+
+    const query = (elSidebarSearch?.value || '').trim().toLowerCase();
+    const filtered = posts.filter((p) => {
+      const statusOk =
+        statusFilter === 'all' || (statusFilter === 'draft' ? p.draft : !p.draft);
+      const textOk =
+        !query ||
+        p.title.toLowerCase().includes(query) ||
+        p.slug.toLowerCase().includes(query) ||
+        (p.tags || []).join(' ').toLowerCase().includes(query);
+      return statusOk && textOk;
+    });
+
+    if (!filtered.length) {
+      elList.innerHTML = '<div class="media-empty">No matching blog posts.</div>';
+      return;
+    }
+
+    for (const p of filtered) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `sidebar-post-btn ${!isNewPost && p.slug === originalSlug ? 'is-active' : ''}`;
       btn.dataset.selectSlug = p.slug;
       btn.innerHTML = `<span class="sp-title">${escapeHtml(p.title)}</span><span class="sp-meta">${escapeHtml(p.date.replaceAll('-', '.'))}${p.draft ? ' · DRAFT' : ''}</span>`;
-      btn.addEventListener('click', () => loadPost(p));
+      btn.addEventListener('click', () => {
+        if (formDirty && !confirm('Discard unsaved edits to current post?')) return;
+        loadPost(p);
+      });
       elList.appendChild(btn);
     }
   };
@@ -411,12 +493,14 @@ export function initBlogTab(
     elCover.value = post.cover || '';
     elDraft.checked = Boolean(post.draft);
     elBody.value = post.body || '';
+    setDirty(false);
     syncPreview();
     renderSidebar();
     ctx.setStatus(`Editing src/content/blog/${post.slug}.md`);
   };
 
   const startNewPost = () => {
+    if (formDirty && !confirm('Discard unsaved edits to current post?')) return;
     isNewPost = true;
     originalSlug = '';
     elTitle.value = '';
@@ -428,16 +512,40 @@ export function initBlogTab(
     elCover.value = '';
     elDraft.checked = false;
     elBody.value = '## Overview\n\nStart writing here...\n';
+    setDirty(false);
     syncPreview();
     renderSidebar();
     ctx.setStatus('Drafting new post — press Save (⌘S) to create src/content/blog/<slug>.md');
     elTitle.focus();
   };
 
-  const refreshFromDisk = async (selectSlug?: string) => {
+  const duplicateCurrentPost = () => {
+    if (formDirty && !confirm('Duplicate current draft into a new post?')) return;
+    const srcTitle = elTitle.value.trim() || 'Untitled post';
+    const baseSlug = (elSlug.value.trim() || slugify(srcTitle) || 'post') + '-copy';
+    const existing = new Set(posts.map((p) => p.slug));
+    let candidate = baseSlug;
+    let n = 2;
+    while (existing.has(candidate)) {
+      candidate = `${baseSlug}-${n++}`;
+    }
+
+    isNewPost = true;
+    originalSlug = '';
+    elTitle.value = `${srcTitle} (Copy)`;
+    elSlug.value = candidate;
+    elDate.value = new Date().toISOString().slice(0, 10);
+    setDirty(true);
+    renderSidebar();
+    syncPreview();
+    ctx.setStatus(`Duplicated into draft "${candidate}" — click SAVE POST (⌘S) to create.`);
+  };
+
+  const refreshFromDisk = async (selectSlug?: string, force = false) => {
     if (!ctx.isDev) return;
     try {
       const json = await apiJson<{ posts: EditorPost[] }>('/__blog-api/posts');
+      if (!force && formDirty) return;
       posts = json.posts || [];
       renderSidebar();
       if (selectSlug) {
@@ -485,8 +593,9 @@ export function initBlogTab(
       });
       isNewPost = false;
       originalSlug = slug;
+      setDirty(false);
       await Promise.all([
-        refreshFromDisk(slug),
+        refreshFromDisk(slug, true),
         ctx.refreshGitStatus(`content(blog): update ${slug}`),
       ]);
       ctx.setStatus(`Saved ${data.file}`, 'ok');
@@ -503,8 +612,9 @@ export function initBlogTab(
         `/__blog-api/posts?slug=${encodeURIComponent(originalSlug)}`,
         { method: 'DELETE' }
       );
+      setDirty(false);
       await Promise.all([
-        refreshFromDisk(),
+        refreshFromDisk(undefined, true),
         ctx.refreshGitStatus(`content(blog): remove ${data.deleted}`),
       ]);
       if (posts.length > 0) loadPost(posts[0]);
@@ -517,18 +627,19 @@ export function initBlogTab(
 
   const exportMarkdown = () => {
     const slug = (elSlug.value.trim() || slugify(elTitle.value) || 'untitled-post').toLowerCase();
+    const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     const tags = splitCommaList(elTags.value)
-      .map((t) => `"${t}"`)
+      .map((t) => `"${esc(t)}"`)
       .join(', ');
     const cover = elCover.value.trim();
     const md = [
       '---',
-      `title: "${elTitle.value.replace(/"/g, '\\"')}"`,
-      `date: "${elDate.value || new Date().toISOString().slice(0, 10)}"`,
-      `summary: "${elSummary.value.replace(/"/g, '\\"')}"`,
-      ...(cover ? [`cover: "${cover.replace(/"/g, '\\"')}"`] : []),
+      `title: "${esc(elTitle.value)}"`,
+      `date: "${esc(elDate.value || new Date().toISOString().slice(0, 10))}"`,
+      `summary: "${esc(elSummary.value)}"`,
+      ...(cover ? [`cover: "${esc(cover)}"`] : []),
       `tags: [${tags}]`,
-      `readTime: "${elReadTime.value || '4 min'}"`,
+      `readTime: "${esc(elReadTime.value || '4 min')}"`,
       ...(elDraft.checked ? ['draft: true'] : []),
       '---',
       '',
@@ -548,13 +659,18 @@ export function initBlogTab(
 
   elTitle.addEventListener('input', () => {
     if (isNewPost) elSlug.value = slugify(elTitle.value);
+    setDirty(true);
     syncPreview();
   });
   [elSlug, elDate, elReadTime, elTags, elSummary, elCover, elBody, elDraft].forEach((el) =>
-    el.addEventListener('input', syncPreview)
+    el.addEventListener('input', () => {
+      setDirty(true);
+      syncPreview();
+    })
   );
 
   elCoverUploadBtn?.addEventListener('click', () => elCoverFileInput.click());
+  elCoverThumb?.addEventListener('click', () => elCoverFileInput.click());
   elCoverFileInput?.addEventListener('change', () => {
     if (elCoverFileInput.files?.length) {
       handleMediaUpload(elCoverFileInput.files, 'cover');
@@ -563,9 +679,12 @@ export function initBlogTab(
   });
   elCoverClearBtn?.addEventListener('click', () => {
     elCover.value = '';
+    setDirty(true);
     syncPreview();
     ctx.setStatus('Cleared cover image');
   });
+
+  bindFileDropTarget(elCoverDropzone, (files) => handleMediaUpload(files, 'cover'));
 
   elMediaUploadBtn?.addEventListener('click', () => elMediaFileInput.click());
   elMediaFileInput?.addEventListener('change', () => {
@@ -611,52 +730,23 @@ export function initBlogTab(
       return;
     }
     elCover.value = url;
+    setDirty(true);
     syncPreview();
     ctx.setStatus(`Set cover image to ${url}`, 'ok');
   });
 
-  const bindDropTarget = (target: HTMLElement | null, onActive?: (active: boolean) => void) => {
-    if (!target) return;
-    let depth = 0;
-    target.addEventListener('dragenter', (e) => {
-      if (!e.dataTransfer?.types?.includes('Files')) return;
-      e.preventDefault();
-      depth++;
-      target.classList.add('is-drop-active');
-      onActive?.(true);
-    });
-    target.addEventListener('dragover', (e) => {
-      if (!e.dataTransfer?.types?.includes('Files')) return;
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-    });
-    target.addEventListener('dragleave', (e) => {
-      if (!e.dataTransfer?.types?.includes('Files')) return;
-      depth = Math.max(0, depth - 1);
-      if (depth === 0) {
-        target.classList.remove('is-drop-active');
-        onActive?.(false);
+  bindFileDropTarget(
+    elWritePane,
+    (files) => handleMediaUpload(files, 'insert'),
+    (active) => {
+      if (elWriteHint) {
+        elWriteHint.textContent = active
+          ? 'RELEASE TO UPLOAD & INSERT MEDIA'
+          : 'DROP OR PASTE MEDIA DIRECTLY';
       }
-    });
-    target.addEventListener('drop', (e) => {
-      const files = e.dataTransfer?.files;
-      if (!files || !files.length) return;
-      e.preventDefault();
-      depth = 0;
-      target.classList.remove('is-drop-active');
-      onActive?.(false);
-      handleMediaUpload(files, 'insert');
-    });
-  };
-
-  bindDropTarget(elWritePane, (active) => {
-    if (elWriteHint) {
-      elWriteHint.textContent = active
-        ? 'RELEASE TO UPLOAD & INSERT MEDIA'
-        : 'DROP OR PASTE MEDIA DIRECTLY';
     }
-  });
-  bindDropTarget(elMediaDropzone);
+  );
+  bindFileDropTarget(elMediaDropzone, (files) => handleMediaUpload(files, 'insert'));
 
   elBody.addEventListener('paste', (e) => {
     const items = e.clipboardData?.items;
@@ -688,6 +778,7 @@ export function initBlogTab(
       const selected = elBody.value.slice(start, end) || 'text';
       elBody.setRangeText(`${before}${selected}${after}`, start, end, 'select');
       elBody.focus();
+      setDirty(true);
       syncPreview();
     });
   });
@@ -701,7 +792,20 @@ export function initBlogTab(
     });
   });
 
+  elSidebarSearch?.addEventListener('input', renderSidebar);
+  const statusBtns = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-ed-status-filter]')
+  );
+  statusBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      statusFilter = (btn.dataset.edStatusFilter as 'all' | 'published' | 'draft') || 'all';
+      statusBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderSidebar();
+    });
+  });
+
   document.getElementById('ed-new-btn')?.addEventListener('click', startNewPost);
+  document.getElementById('ed-dup-btn')?.addEventListener('click', duplicateCurrentPost);
   document.getElementById('ed-save-btn')?.addEventListener('click', save);
   document.getElementById('ed-delete-btn')?.addEventListener('click', deleteCurrentPost);
   document.getElementById('ed-export-btn')?.addEventListener('click', exportMarkdown);
@@ -715,5 +819,8 @@ export function initBlogTab(
   refreshFromDisk(requestedSlug || undefined);
   refreshMediaLibrary();
 
-  return { save };
+  return {
+    save,
+    isDirty: () => formDirty,
+  };
 }

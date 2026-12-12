@@ -164,6 +164,13 @@ async function writeJsonFile(filePath, data) {
   await fs.writeFile(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
 }
 
+function unescapeYamlScalar(raw) {
+  return raw
+    .replace(/^["']|["']$/g, '')
+    .replace(/\\"/g, '"')
+    .replace(/\\\\/g, '\\');
+}
+
 function parseFrontmatterFile(raw, slug) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   const meta = {
@@ -195,7 +202,7 @@ function parseFrontmatterFile(raw, slug) {
       key === 'cover' ||
       key === 'readTime'
     ) {
-      meta[key] = val.replace(/^["']|["']$/g, '').replace(/\\"/g, '"');
+      meta[key] = unescapeYamlScalar(val);
     } else if (key === 'draft') {
       meta.draft = val === 'true';
     } else if (key === 'tags') {
@@ -203,7 +210,7 @@ function parseFrontmatterFile(raw, slug) {
       meta.tags = inner
         ? inner
             .split(',')
-            .map((t) => t.trim().replace(/^["']|["']$/g, ''))
+            .map((t) => unescapeYamlScalar(t.trim()))
             .filter(Boolean)
         : [];
     }
@@ -304,8 +311,25 @@ function registerJsonCollectionEndpoint(server, route, filePath, itemKey, normal
           (entry) => entry === item || entry.id !== item.id
         );
 
-        await writeJsonFile(filePath, deduped);
-        return sendJson(res, 200, { ok: true, id: item.id, [itemKey]: deduped });
+        let finalList = deduped;
+        if (Array.isArray(payload.order) && payload.order.length > 0) {
+          const byId = new Map(deduped.map((entry) => [entry.id, entry]));
+          const ordered = [];
+          for (const oid of payload.order.map(String)) {
+            const hit = byId.get(oid);
+            if (hit) {
+              ordered.push(hit);
+              byId.delete(oid);
+            }
+          }
+          for (const leftover of byId.values()) {
+            ordered.push(leftover);
+          }
+          finalList = ordered;
+        }
+
+        await writeJsonFile(filePath, finalList);
+        return sendJson(res, 200, { ok: true, id: item.id, [itemKey]: finalList });
       }
 
       if (req.method === 'PUT') {
@@ -399,6 +423,7 @@ function normalizeProject(raw) {
   const item = {
     id: raw.id,
     title: String(raw.title || '').trim(),
+    ...(cleanOptional(raw.titleJa) ? { titleJa: cleanOptional(raw.titleJa) } : {}),
     year: String(raw.year || new Date().getFullYear()).trim(),
     category,
     categoryLabel: category,
@@ -699,10 +724,18 @@ export function localAdminPlugin() {
 
         try {
           if (req.method === 'GET') {
-            const files = await listMediaInDirs([
+            const url = new URL(req.url || '/', 'http://localhost');
+            const dirs = [
               { dir: PROJECTS_MEDIA_DIR, urlPrefix: '/assets/projects/', deletable: true, source: 'projects' },
               { dir: BANNERS_MEDIA_DIR, urlPrefix: '/assets/banners/', deletable: false, source: 'banners' },
-            ]);
+            ];
+            if (url.searchParams.get('include') === 'all') {
+              dirs.push(
+                { dir: BLOG_MEDIA_DIR, urlPrefix: '/assets/blog/', deletable: false, source: 'blog' },
+                { dir: path.resolve(process.cwd(), 'public/assets'), urlPrefix: '/assets/', deletable: false, source: 'site' }
+              );
+            }
+            const files = await listMediaInDirs(dirs);
             return sendJson(res, 200, { files: files.filter((f) => f.kind === 'image') });
           }
 
@@ -893,6 +926,40 @@ export function localAdminPlugin() {
 
       server.middlewares.use('/__admin-api/git', handleGit);
       server.middlewares.use('/__blog-api/git', handleGit);
+
+      // 8. Live RSS/Atom feed verifier for External Blog Feeds in Admin
+      server.middlewares.use('/__admin-api/test-feed', async (req, res, next) => {
+        if (!isLocalRequest(req.socket?.remoteAddress)) {
+          return sendJson(res, 403, { error: 'Localhost only' });
+        }
+        if (req.method !== 'GET') return next();
+        try {
+          const url = new URL(req.url || '/', 'http://localhost');
+          const target = (url.searchParams.get('url') || '').trim();
+          if (!/^https?:\/\//i.test(target)) {
+            return sendJson(res, 400, { error: 'Enter a valid http(s):// RSS or Atom URL.' });
+          }
+          const resp = await fetch(target, {
+            headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' },
+            signal: AbortSignal.timeout(8000),
+          });
+          if (!resp.ok) {
+            return sendJson(res, 400, { error: `Feed returned HTTP ${resp.status}` });
+          }
+          const xml = await resp.text();
+          const items = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
+          const firstTitle = items[0]?.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
+            ?.replace(/^<!\[CDATA\[|\]\]>$/g, '')
+            ?.trim() || '';
+          return sendJson(res, 200, {
+            ok: true,
+            count: items.length,
+            latestTitle: firstTitle,
+          });
+        } catch (err) {
+          return sendJson(res, 500, { error: err?.message || 'Failed to fetch feed' });
+        }
+      });
     },
   };
 }

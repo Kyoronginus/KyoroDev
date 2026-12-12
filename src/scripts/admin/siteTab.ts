@@ -2,22 +2,33 @@ import type { ExternalFeedSource, SiteConfig } from '../../config/site';
 import {
   apiJson,
   escapeHtml,
+  isSafeMediaUrl,
   splitLines,
   splitParagraphs,
+  uploadBinaryAsset,
   type AdminContext,
+  type MediaAsset,
 } from './shared';
 
 export interface SiteTabOptions {
   onWorksMaxVisibleChange?: (limit: number) => void;
 }
 
+const AVAILABLE_3D_LETTERS = new Set(['A', 'D', 'E', 'G', 'N', 'P', 'R', 'V']);
+
 export function initSiteTab(
   ctx: AdminContext,
   initialSite: SiteConfig,
   options: SiteTabOptions = {}
-): { save: () => Promise<void> } {
+): { save: () => Promise<void>; isDirty: () => boolean } {
   let site: SiteConfig = structuredClone(initialSite);
   let feeds: ExternalFeedSource[] = [...(site.externalFeeds || [])];
+  let allAssets: MediaAsset[] = [];
+  let formDirty = false;
+  let activeUploadTargetInput: HTMLInputElement | null = null;
+
+  const elForm = document.getElementById('st-editor-form');
+  const elDirtyPill = document.getElementById('st-dirty-pill');
 
   const elTitle = document.getElementById('st-title') as HTMLInputElement;
   const elHandle = document.getElementById('st-handle') as HTMLInputElement;
@@ -29,12 +40,20 @@ export function initSiteTab(
 
   const elHeroBgWord = document.getElementById('st-hero-bg-word') as HTMLInputElement;
   const elHeroWord = document.getElementById('st-hero-word') as HTMLInputElement;
+  const elHeroWordCheck = document.getElementById('st-hero-word-check');
   const elHeroSubtitle = document.getElementById('st-hero-subtitle') as HTMLInputElement;
   const elWorksMaxVisible = document.getElementById('st-works-max-visible') as HTMLInputElement;
+
   const elHeroWorksPreview = document.getElementById('st-hero-works-preview') as HTMLInputElement;
+  const elHeroWorksThumb = document.getElementById('st-hero-works-thumb');
   const elHeroWorksHover = document.getElementById('st-hero-works-hover') as HTMLInputElement;
+  const elHeroWorksHoverThumb = document.getElementById('st-hero-works-hover-thumb');
   const elHeroBlogPreview = document.getElementById('st-hero-blog-preview') as HTMLInputElement;
+  const elHeroBlogThumb = document.getElementById('st-hero-blog-thumb');
   const elHeroBlogHover = document.getElementById('st-hero-blog-hover') as HTMLInputElement;
+  const elHeroBlogHoverThumb = document.getElementById('st-hero-blog-hover-thumb');
+
+  const elImageUploadFile = document.getElementById('st-img-upload-file') as HTMLInputElement;
   const elHeroNoteEn = document.getElementById('st-hero-note-en') as HTMLTextAreaElement;
   const elHeroNoteJa = document.getElementById('st-hero-note-ja') as HTMLTextAreaElement;
 
@@ -47,6 +66,7 @@ export function initSiteTab(
   const elSpArtist = document.getElementById('st-sp-artist') as HTMLInputElement;
   const elSpAlbum = document.getElementById('st-sp-album') as HTMLInputElement;
   const elSpCoverUrl = document.getElementById('st-sp-cover-url') as HTMLInputElement;
+  const elSpCoverThumb = document.getElementById('st-sp-cover-thumb');
   const elSpStatusEn = document.getElementById('st-sp-status-en') as HTMLInputElement;
   const elSpStatusJa = document.getElementById('st-sp-status-ja') as HTMLInputElement;
 
@@ -65,11 +85,86 @@ export function initSiteTab(
   const elArtistUrl = document.getElementById('st-artist-url') as HTMLInputElement;
   const elFeedsList = document.getElementById('st-feeds-list');
 
+  const setDirty = (dirty: boolean) => {
+    formDirty = dirty;
+    elDirtyPill?.classList.toggle('is-hidden', !dirty);
+  };
+
+  const syncMiniThumb = (input: HTMLInputElement | null, thumb: HTMLElement | null, fallbackLabel = 'NONE') => {
+    if (!input || !thumb) return;
+    const url = input.value.trim();
+    if (url && isSafeMediaUrl(url)) {
+      thumb.classList.remove('is-empty');
+      thumb.innerHTML = `<img src="${escapeHtml(url)}" alt="" />`;
+    } else {
+      thumb.classList.add('is-empty');
+      thumb.innerHTML = `<span>${escapeHtml(fallbackLabel)}</span>`;
+    }
+  };
+
+  const syncHeroWordCheck = () => {
+    if (!elHeroWordCheck || !elHeroWord) return;
+    const word = elHeroWord.value.trim().toUpperCase();
+    const chars = Array.from(word.replace(/\s+/g, ''));
+    const missing = [...new Set(chars.filter((c) => !AVAILABLE_3D_LETTERS.has(c)))];
+    if (!chars.length) {
+      elHeroWordCheck.textContent = 'Enter 1+ letters (available .glb: A, D, E, G, N, P, R, V)';
+      elHeroWordCheck.className = 'pane-hint';
+    } else if (missing.length) {
+      elHeroWordCheck.textContent = `Missing .glb models for: ${missing.join(', ')} (available: A, D, E, G, N, P, R, V)`;
+      elHeroWordCheck.className = 'pane-hint is-warn';
+    } else {
+      elHeroWordCheck.textContent = `All ${chars.length} 3D letters available in public/assets/3D/`;
+      elHeroWordCheck.className = 'pane-hint is-ok';
+    }
+  };
+
+  const syncAllVisuals = () => {
+    syncHeroWordCheck();
+    syncMiniThumb(elHeroWorksPreview, elHeroWorksThumb, 'NO IMG');
+    syncMiniThumb(elHeroWorksHover, elHeroWorksHoverThumb, 'NONE');
+    syncMiniThumb(elHeroBlogPreview, elHeroBlogThumb, 'NO IMG');
+    syncMiniThumb(elHeroBlogHover, elHeroBlogHoverThumb, 'NONE');
+    syncMiniThumb(elSpCoverUrl, elSpCoverThumb, 'VINYL');
+  };
+
+  const populateAssetSelects = () => {
+    const selects = Array.from(document.querySelectorAll<HTMLSelectElement>('[data-st-asset-select]'));
+    selects.forEach((sel) => {
+      const targetId = sel.dataset.stAssetSelect || '';
+      const targetInput = document.getElementById(targetId) as HTMLInputElement | null;
+      const currentVal = targetInput?.value.trim() || '';
+
+      sel.innerHTML = '<option value="">Pick image from /assets/...</option>';
+      for (const item of allAssets) {
+        const opt = document.createElement('option');
+        opt.value = item.url;
+        opt.textContent = `${item.source ? `[${item.source}] ` : ''}${item.name}`;
+        if (item.url === currentVal) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    });
+  };
+
+  const loadAssets = async () => {
+    if (!ctx.isDev) return;
+    try {
+      const data = await apiJson<{ files: MediaAsset[] }>('/__admin-api/works-media?include=all');
+      allAssets = data.files || [];
+      populateAssetSelects();
+    } catch {
+      // Ignore
+    }
+  };
+
   const renderFeeds = () => {
     if (!elFeedsList) return;
     elFeedsList.innerHTML = '';
 
     feeds.forEach((feed, idx) => {
+      const rowWrap = document.createElement('div');
+      rowWrap.className = 'feed-edit-wrap';
+
       const row = document.createElement('div');
       row.className = 'feed-edit-row';
       row.innerHTML = `
@@ -85,6 +180,9 @@ export function initSiteTab(
         <input type="text" data-feed-field="profileUrl" placeholder="Profile URL" value="${escapeHtml(feed.profileUrl)}" />
       `;
 
+      const statusLine = document.createElement('div');
+      statusLine.className = 'pane-hint';
+
       const inputs = row.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-feed-field]');
       inputs.forEach((input) => {
         input.addEventListener('input', () => {
@@ -98,7 +196,39 @@ export function initSiteTab(
           } else {
             feeds[idx][field] = input.value;
           }
+          setDirty(true);
         });
+      });
+
+      const actWrap = document.createElement('div');
+      actWrap.className = 'toolbar-buttons';
+
+      const testBtn = document.createElement('button');
+      testBtn.type = 'button';
+      testBtn.className = 'tb-btn';
+      testBtn.textContent = 'TEST';
+      testBtn.addEventListener('click', async () => {
+        const url = feeds[idx].feedUrl || '';
+        if (!url) {
+          statusLine.textContent = 'No RSS/Atom URL set — using sample fallback posts.';
+          statusLine.className = 'pane-hint';
+          return;
+        }
+        testBtn.disabled = true;
+        statusLine.textContent = 'Testing feed...';
+        statusLine.className = 'pane-hint';
+        try {
+          const res = await apiJson<{ count: number; latestTitle: string }>(
+            `/__admin-api/test-feed?url=${encodeURIComponent(url)}`
+          );
+          statusLine.textContent = `OK: ${res.count} items parsed${res.latestTitle ? ` — latest: "${res.latestTitle}"` : ''}`;
+          statusLine.className = 'pane-hint is-ok';
+        } catch (err) {
+          statusLine.textContent = `Feed error: ${(err as Error).message}`;
+          statusLine.className = 'pane-hint is-warn';
+        } finally {
+          testBtn.disabled = false;
+        }
       });
 
       const delBtn = document.createElement('button');
@@ -108,11 +238,14 @@ export function initSiteTab(
       delBtn.title = 'Remove feed source';
       delBtn.addEventListener('click', () => {
         feeds.splice(idx, 1);
+        setDirty(true);
         renderFeeds();
       });
 
-      row.appendChild(delBtn);
-      elFeedsList.appendChild(row);
+      actWrap.append(testBtn, delBtn);
+      row.appendChild(actWrap);
+      rowWrap.append(row, statusLine);
+      elFeedsList.appendChild(rowWrap);
     });
   };
 
@@ -161,7 +294,20 @@ export function initSiteTab(
     elXUrl.value = cfg.xUrl;
     elZennUrl.value = cfg.zennProfileUrl;
     elArtistUrl.value = cfg.artistSiteUrl;
+    setDirty(false);
     renderFeeds();
+    populateAssetSelects();
+    syncAllVisuals();
+  };
+
+  const refreshFromDisk = async () => {
+    if (!ctx.isDev || formDirty) return;
+    try {
+      const res = await apiJson<{ site: SiteConfig }>('/__admin-api/site');
+      if (res.site && !formDirty) populate(res.site);
+    } catch {
+      // Ignore
+    }
   };
 
   const fetchSpotifyMetadata = async () => {
@@ -179,6 +325,8 @@ export function initSiteTab(
       const data = await res.json();
       if (data.title) elSpTrackTitle.value = data.title;
       if (data.thumbnail_url) elSpCoverUrl.value = data.thumbnail_url;
+      setDirty(true);
+      syncAllVisuals();
       ctx.setStatus('Fetched Spotify title & cover art — save settings to apply.', 'ok');
     } catch (err) {
       ctx.setStatus(
@@ -252,6 +400,59 @@ export function initSiteTab(
     }
   };
 
+  elForm?.addEventListener('input', (e) => {
+    const target = e.target;
+    if (target instanceof HTMLSelectElement && target.dataset.stAssetSelect) {
+      const targetInput = document.getElementById(target.dataset.stAssetSelect) as HTMLInputElement | null;
+      if (targetInput && target.value) {
+        targetInput.value = target.value;
+        setDirty(true);
+        syncAllVisuals();
+      }
+      return;
+    }
+    setDirty(true);
+    syncAllVisuals();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-st-img-upload]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.stImgUpload || '';
+      activeUploadTargetInput = document.getElementById(targetId) as HTMLInputElement | null;
+      elImageUploadFile?.click();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-st-img-clear]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.stImgClear || '';
+      const targetInput = document.getElementById(targetId) as HTMLInputElement | null;
+      if (targetInput) {
+        targetInput.value = '';
+        setDirty(true);
+        syncAllVisuals();
+        populateAssetSelects();
+      }
+    });
+  });
+
+  elImageUploadFile?.addEventListener('change', async () => {
+    if (!ctx.isDev || !elImageUploadFile.files?.length || !activeUploadTargetInput) return;
+    const file = elImageUploadFile.files[0];
+    elImageUploadFile.value = '';
+    try {
+      ctx.setStatus(`Uploading ${file.name}...`);
+      const asset = await uploadBinaryAsset('/__admin-api/works-media', file, 'site');
+      activeUploadTargetInput.value = asset.url;
+      setDirty(true);
+      syncAllVisuals();
+      await Promise.all([loadAssets(), ctx.refreshGitStatus()]);
+      ctx.setStatus(`Uploaded ${asset.url}`, 'ok');
+    } catch (err) {
+      ctx.setStatus(`Upload error: ${(err as Error).message}`, 'error');
+    }
+  });
+
   document.getElementById('st-add-feed-btn')?.addEventListener('click', () => {
     feeds.push({
       id: 'zenn',
@@ -260,12 +461,19 @@ export function initSiteTab(
       feedUrl: null,
       profileUrl: 'https://zenn.dev/',
     });
+    setDirty(true);
     renderFeeds();
   });
 
   elSpFetchBtn?.addEventListener('click', fetchSpotifyMetadata);
   document.getElementById('st-save-btn')?.addEventListener('click', save);
-  populate(site);
 
-  return { save };
+  populate(site);
+  loadAssets();
+  refreshFromDisk();
+
+  return {
+    save,
+    isDirty: () => formDirty,
+  };
 }

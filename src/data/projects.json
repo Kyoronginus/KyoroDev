@@ -32,6 +32,16 @@
     "cover": "/assets/projects/kyororoom.png",
     "coverAlt": "Kyororoom artist website preview",
     "previewMode": "contain-light",
+    "gallery": [
+      {
+        "src": "/assets/projects/kyororoom-image-mxkbqyca.png",
+        "alt": "Kyororoom"
+      },
+      {
+        "src": "/assets/projects/kyororoom-image-mxkbrg8n.png",
+        "alt": "Kyororoom"
+      }
+    ],
     "accentColor": "#9b8ce8",
     "linkLabel": "kyoronginus.com",
     "liveUrl": "https://www.kyoronginus.com/",

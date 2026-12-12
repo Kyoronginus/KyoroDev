@@ -38,7 +38,7 @@ export function initWorksTab(
   ctx: AdminContext,
   initialWorks: ProjectItem[],
   options: WorksTabOptions = {}
-): { save: () => Promise<void>; setHomeLimit: (limit: number) => void } {
+): { save: () => Promise<void>; setHomeLimit: (limit: number) => void; isDirty: () => boolean } {
   let works = [...initialWorks];
   let homeLimit = Math.max(1, options.homeLimit ?? 6);
   let mediaFiles: MediaAsset[] = [];
@@ -65,6 +65,7 @@ export function initWorksTab(
   const elSidebarSearch = document.getElementById('wk-sidebar-search') as HTMLInputElement | null;
 
   const elTitle = document.getElementById('wk-title') as HTMLInputElement;
+  const elTitleJa = document.getElementById('wk-title-ja') as HTMLInputElement;
   const elId = document.getElementById('wk-id') as HTMLInputElement;
   const elCategory = document.getElementById('wk-category') as HTMLSelectElement;
   const elYear = document.getElementById('wk-year') as HTMLInputElement;
@@ -118,7 +119,7 @@ export function initWorksTab(
 
   const setDirty = (dirty: boolean) => {
     formDirty = dirty;
-    elDirtyPill?.classList.toggle('is-hidden', !dirty);
+    elDirtyPill?.classList.toggle('is-hidden', !dirty && !orderDirty);
   };
 
   const syncHomeNote = () => {
@@ -143,7 +144,10 @@ export function initWorksTab(
   const syncJaBadge = () => {
     if (!elJaBadge) return;
     const hasJa = Boolean(
-      elSummaryJa.value.trim() || elDescJa.value.trim() || elHighlightsJa.value.trim()
+      elTitleJa?.value.trim() ||
+        elSummaryJa.value.trim() ||
+        elDescJa.value.trim() ||
+        elHighlightsJa.value.trim()
     );
     elJaBadge.textContent = hasJa ? 'JA READY' : 'JA FALLBACK (EN)';
     elJaBadge.classList.toggle('is-ready', hasJa);
@@ -161,13 +165,21 @@ export function initWorksTab(
     }
   };
 
+  const syncViewLink = () => {
+    if (!elViewLink) return;
+    const slug = elId.value.trim();
+    elViewLink.href = !isNewWork && slug ? `/works/${slug}` : '/works';
+  };
+
   const syncPreview = () => {
     syncCoverThumb();
     syncJaBadge();
     syncHomeNote();
+    syncViewLink();
     if (!elPreviewStage) return;
 
-    const title = elTitle.value.trim() || 'Untitled Project';
+    const useJa = previewLang === 'ja';
+    const title = (useJa && elTitleJa?.value.trim()) || elTitle.value.trim() || 'Untitled Project';
     const cat = (elCategory.value || 'web').toUpperCase();
     const year = elYear.value.trim() || String(new Date().getFullYear());
     const accent = /^#[0-9a-fA-F]{3,8}$/.test(elAccent.value.trim())
@@ -179,7 +191,6 @@ export function initWorksTab(
     const firstGallery = galleryItems.find((g) => g.src.trim())?.src.trim() || '';
     const isDual = previewMode === 'dual' && Boolean(firstGallery);
 
-    const useJa = previewLang === 'ja';
     const summaryText =
       (useJa ? elSummaryJa.value.trim() : '') || elSummary.value.trim() || 'Project summary...';
     const descParas = splitParagraphs(useJa && elDescJa.value.trim() ? elDescJa.value : elDescEn.value);
@@ -520,6 +531,7 @@ export function initWorksTab(
       elSaveOrderBtn.classList.toggle('is-dirty', orderDirty);
       elSaveOrderBtn.disabled = !orderDirty;
     }
+    elDirtyPill?.classList.toggle('is-hidden', !formDirty && !orderDirty);
     syncHomeNote();
     if (!elList) return;
     elList.innerHTML = '';
@@ -534,6 +546,7 @@ export function initWorksTab(
         const textOk =
           !query ||
           w.title.toLowerCase().includes(query) ||
+          (w.titleJa || '').toLowerCase().includes(query) ||
           w.id.toLowerCase().includes(query) ||
           w.stack.join(' ').toLowerCase().includes(query);
         return catOk && textOk;
@@ -637,6 +650,7 @@ export function initWorksTab(
     isNewWork = false;
     originalId = w.id;
     elTitle.value = w.title;
+    if (elTitleJa) elTitleJa.value = w.titleJa || '';
     elId.value = w.id;
     elYear.value = w.year;
     elCategory.value = w.category;
@@ -661,7 +675,6 @@ export function initWorksTab(
     galleryItems = (w.gallery || []).map((g) => ({ ...g }));
     setDirty(false);
 
-    if (elViewLink) elViewLink.href = `/works/${w.id}`;
     renderStackChips();
     renderGalleryCards();
     renderSidebar();
@@ -670,9 +683,11 @@ export function initWorksTab(
   };
 
   const startNewWork = () => {
+    if (formDirty && !confirm('Discard unsaved edits to current work?')) return;
     isNewWork = true;
     originalId = '';
     elTitle.value = '';
+    if (elTitleJa) elTitleJa.value = '';
     elId.value = '';
     elYear.value = String(new Date().getFullYear());
     elCategory.value = 'web';
@@ -696,7 +711,6 @@ export function initWorksTab(
     galleryItems = [];
     setDirty(false);
 
-    if (elViewLink) elViewLink.href = '/works';
     renderStackChips();
     renderGalleryCards();
     renderSidebar();
@@ -706,6 +720,7 @@ export function initWorksTab(
   };
 
   const duplicateCurrentWork = () => {
+    if (formDirty && !confirm('Create duplicate draft from current edits?')) return;
     const srcTitle = elTitle.value.trim() || 'Untitled Project';
     const baseSlug = (elId.value.trim() || slugify(srcTitle) || 'project') + '-copy';
     const existingIds = new Set(works.map((w) => w.id));
@@ -718,9 +733,11 @@ export function initWorksTab(
     isNewWork = true;
     originalId = '';
     elTitle.value = `${srcTitle} (Copy)`;
+    if (elTitleJa && elTitleJa.value.trim()) {
+      elTitleJa.value = `${elTitleJa.value.trim()}（複製）`;
+    }
     elId.value = candidate;
     setDirty(true);
-    if (elViewLink) elViewLink.href = '/works';
     renderSidebar();
     syncPreview();
     ctx.setStatus(`Duplicated into draft "${candidate}" — click SAVE WORK (⌘S) to create.`);
@@ -811,6 +828,22 @@ export function initWorksTab(
     }
   };
 
+  const refreshFromDisk = async (preferredId?: string) => {
+    if (!ctx.isDev) return;
+    try {
+      const data = await apiJson<{ works: ProjectItem[] }>('/__admin-api/works');
+      if (!Array.isArray(data.works)) return;
+      if (formDirty || orderDirty) return;
+      works = data.works;
+      const targetId = preferredId || originalId;
+      const matched = targetId ? works.find((w) => w.id === targetId) : works[0];
+      if (matched) loadWork(matched);
+      else renderSidebar();
+    } catch {
+      // Ignore
+    }
+  };
+
   const deleteProjectAsset = async (name: string) => {
     if (!ctx.isDev || !confirm(`Delete public/assets/projects/${name}?`)) return;
     try {
@@ -821,8 +854,12 @@ export function initWorksTab(
       const removedUrl = `/assets/projects/${data.deleted}`;
       if (elCover.value.trim() === removedUrl) {
         elCover.value = '';
+        setDirty(true);
       }
-      galleryItems = galleryItems.filter((g) => g.src !== removedUrl);
+      if (galleryItems.some((g) => g.src === removedUrl)) {
+        galleryItems = galleryItems.filter((g) => g.src !== removedUrl);
+        setDirty(true);
+      }
       renderGalleryCards();
       syncPreview();
       await Promise.all([refreshMediaPicker(), ctx.refreshGitStatus()]);
@@ -879,16 +916,22 @@ export function initWorksTab(
     }
     elId.value = id;
 
-    // Commit pending typed chip inside stack input cleanly on save
     if (elStackInput.value.trim()) {
       addStackItem(elStackInput.value);
       elStackInput.value = '';
     }
 
+    const orderToPreserve = orderDirty
+      ? isNewWork
+        ? [id, ...works.map((w) => w.id)]
+        : works.map((w) => w.id).map((wid) => (wid === originalId ? id : wid))
+      : undefined;
+
     const payload = {
       id,
       originalId: isNewWork ? '' : originalId,
       title,
+      titleJa: elTitleJa?.value.trim() || '',
       year: elYear.value.trim() || String(new Date().getFullYear()),
       category: elCategory.value,
       previewMode: elPreviewMode.value,
@@ -907,6 +950,7 @@ export function initWorksTab(
       linkLabel: elLinkLabel.value.trim(),
       liveUrl: elLiveUrl.value.trim(),
       repoUrl: elRepoUrl.value.trim(),
+      ...(orderToPreserve ? { order: orderToPreserve } : {}),
     };
 
     try {
@@ -959,6 +1003,7 @@ export function initWorksTab(
       );
       works = res.works;
       orderDirty = false;
+      formDirty = false;
       if (works.length > 0) loadWork(works[0]);
       else startNewWork();
       await ctx.refreshGitStatus(`content(works): remove ${res.deleted}`);
@@ -976,6 +1021,7 @@ export function initWorksTab(
   });
 
   [
+    elTitleJa,
     elId,
     elCategory,
     elYear,
@@ -993,7 +1039,7 @@ export function initWorksTab(
     elHighlightsEn,
     elHighlightsJa,
   ].forEach((el) =>
-    el.addEventListener('input', () => {
+    el?.addEventListener('input', () => {
       setDirty(true);
       if (el === elPreviewMode) renderGalleryCards();
       syncPreview();
@@ -1014,7 +1060,6 @@ export function initWorksTab(
     syncPreview();
   });
 
-  // Stack chips input
   elStackAddBtn?.addEventListener('click', () => {
     addStackItem(elStackInput.value);
     elStackInput.value = '';
@@ -1029,8 +1074,8 @@ export function initWorksTab(
     }
   });
 
-  // Media uploads & dropzones
   elCoverUploadBtn?.addEventListener('click', () => elCoverFile.click());
+  elCoverThumb?.addEventListener('click', () => elCoverFile.click());
   elCoverFile.addEventListener('change', () => {
     if (elCoverFile.files?.length) {
       uploadProjectImages(elCoverFile.files, 'cover');
@@ -1113,7 +1158,6 @@ export function initWorksTab(
   bindFileDropTarget(elGalleryDropzone, (files) => uploadProjectImages(files, 'gallery'));
   bindFileDropTarget(elLibDropzone, (files) => uploadProjectImages(files, 'auto'));
 
-  // Clipboard image paste inside Works editor panel
   elForm?.addEventListener('paste', (e) => {
     const items = e.clipboardData?.items;
     if (!items) return;
@@ -1130,7 +1174,6 @@ export function initWorksTab(
     }
   });
 
-  // Media Library toggle & folder filter
   elMediaToggleBtn?.addEventListener('click', () => {
     const willOpen = elMediaDrawer?.classList.contains('is-hidden') ?? false;
     elMediaDrawer?.classList.toggle('is-hidden', !willOpen);
@@ -1150,7 +1193,6 @@ export function initWorksTab(
     });
   });
 
-  // Toolbar Pane Mode Switcher (SPLIT / WRITE / PREVIEW)
   const paneBtns = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[data-wk-pane-mode]')
   );
@@ -1162,7 +1204,7 @@ export function initWorksTab(
     });
   });
 
-  // Language Toggles (Toolbar EN/JA/BOTH + Live Preview EN/JA synced cleanly)
+  // Synced language toggles (toolbar + inline copy card + preview)
   const copyLangBtns = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[data-wk-lang-mode]')
   );
@@ -1179,14 +1221,18 @@ export function initWorksTab(
     syncPreview();
   };
 
+  const setCopyLangMode = (mode: 'en' | 'ja' | 'both') => {
+    copyLangBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.wkLangMode === mode));
+    elForm?.setAttribute('data-wk-lang-view', mode);
+    if (mode === 'en' || mode === 'ja') {
+      setPreviewLang(mode);
+    }
+  };
+
   copyLangBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const mode = (btn.dataset.wkLangMode as 'en' | 'ja' | 'both') || 'en';
-      copyLangBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-      elForm?.setAttribute('data-wk-lang-view', mode);
-      if (mode === 'en' || mode === 'ja') {
-        setPreviewLang(mode);
-      }
+      const mode = (btn.dataset.wkLangMode as 'en' | 'ja' | 'both') || 'both';
+      setCopyLangMode(mode);
     });
   });
 
@@ -1206,6 +1252,7 @@ export function initWorksTab(
   });
 
   document.getElementById('wk-copy-en-ja-btn')?.addEventListener('click', () => {
+    if (elTitleJa && !elTitleJa.value.trim()) elTitleJa.value = elTitle.value.trim();
     if (!elSummaryJa.value.trim()) elSummaryJa.value = elSummary.value.trim();
     if (!elDescJa.value.trim()) elDescJa.value = elDescEn.value;
     if (!elHighlightsJa.value.trim()) elHighlightsJa.value = elHighlightsEn.value;
@@ -1214,7 +1261,6 @@ export function initWorksTab(
     ctx.setStatus('Copied EN copy into empty JA fields.', 'ok');
   });
 
-  // Sidebar search & category filter
   elSidebarSearch?.addEventListener('input', renderSidebar);
   const catBtns = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[data-wk-cat-filter]')
@@ -1227,20 +1273,24 @@ export function initWorksTab(
     });
   });
 
-  // Top Action Bar Buttons
   document.getElementById('wk-new-btn')?.addEventListener('click', startNewWork);
   document.getElementById('wk-dup-btn')?.addEventListener('click', duplicateCurrentWork);
   document.getElementById('wk-save-btn')?.addEventListener('click', save);
   document.getElementById('wk-delete-btn')?.addEventListener('click', deleteCurrentWork);
   elSaveOrderBtn?.addEventListener('click', saveOrder);
 
-  // Initial load
-  if (works.length > 0) loadWork(works[0]);
+  const params = new URLSearchParams(window.location.search);
+  const requestedWork = params.get('work');
+  const initialTarget = requestedWork ? works.find((w) => w.id === requestedWork) : works[0];
+  if (initialTarget) loadWork(initialTarget);
   else startNewWork();
+
+  refreshFromDisk(requestedWork || undefined);
   refreshMediaPicker();
 
   return {
     save,
+    isDirty: () => formDirty || orderDirty,
     setHomeLimit(limit: number) {
       homeLimit = Math.max(1, limit || 6);
       renderSidebar();
