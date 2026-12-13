@@ -5,7 +5,11 @@ interface Props {
 }
 
 const { logoHref } = Astro.props;
-const isHome = Astro.url.pathname === '/';
+const pathname = Astro.url.pathname;
+const isHome = pathname === '/';
+const isWorks = pathname.startsWith('/works');
+const isPapers = pathname.startsWith('/publications');
+const isBlog = pathname.startsWith('/blog');
 const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
 ---
 
@@ -27,9 +31,9 @@ const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
   <div class="nav-right">
     <div class="nav-links">
       <a href={isHome ? '#about' : '/#about'}>ABOUT</a>
-      <a href={isHome ? '#works' : '/#works'}>WORKS</a>
-      <a href={isHome ? '#publications' : '/#publications'}>PAPERS</a>
-      <a href={isHome ? '#blog' : '/#blog'}>BLOG</a>
+      <a href={isHome ? '#works' : '/#works'} class={isWorks ? 'active' : undefined} aria-current={isWorks ? 'page' : undefined}>WORKS</a>
+      <a href={isHome ? '#publications' : '/#publications'} class={isPapers ? 'active' : undefined} aria-current={isPapers ? 'page' : undefined}>PAPERS</a>
+      <a href={isHome ? '#blog' : '/#blog'} class={isBlog ? 'active' : undefined} aria-current={isBlog ? 'page' : undefined}>BLOG</a>
       <a href={isHome ? '#contact' : '/#contact'}>CONTACT</a>
     </div>
 
@@ -148,6 +152,31 @@ const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
     }
     .nav-right {
       gap: 8px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .navbar {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+
+    .nav-right {
+      display: contents;
+    }
+
+    .lang-toggle {
+      order: 2;
+      margin-left: auto;
+    }
+
+    .nav-links {
+      order: 3;
+      width: 100%;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
   }
 </style>

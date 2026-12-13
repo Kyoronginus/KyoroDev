@@ -295,8 +295,18 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
     canvas.style.cursor = 'default';
   };
 
+  const onPointerUp = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      hoveredIndex = -1;
+      pointerInside = false;
+      pointer.set(0, 0);
+    }
+  };
+
   container.addEventListener('pointermove', onPointerMove);
   container.addEventListener('pointerleave', onPointerLeave);
+  container.addEventListener('pointercancel', onPointerLeave);
+  container.addEventListener('pointerup', onPointerUp);
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let isInView = true;
@@ -508,6 +518,8 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
     document.removeEventListener('visibilitychange', onVisibility);
     container.removeEventListener('pointermove', onPointerMove);
     container.removeEventListener('pointerleave', onPointerLeave);
+    container.removeEventListener('pointercancel', onPointerLeave);
+    container.removeEventListener('pointerup', onPointerUp);
     canvas.removeEventListener('webglcontextlost', onContextLost);
     canvas.removeEventListener('webglcontextrestored', onContextRestored);
     disposableGeometries.forEach((g) => g.dispose());

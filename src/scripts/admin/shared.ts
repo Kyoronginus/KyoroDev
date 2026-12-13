@@ -4,6 +4,8 @@ export type AdminContext = {
   isDev: boolean;
   setStatus: (msg: string, state?: StatusState) => void;
   refreshGitStatus: (suggestedMessage?: string) => Promise<void>;
+  onDirtyChange?: () => void;
+  notify?: (msg: string, state?: StatusState) => void;
 };
 
 export interface MediaAsset {
@@ -40,6 +42,56 @@ export function slugify(value: string): string {
     .trim()
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-');
+}
+
+export function suggestFallbackSlug(prefix = 'post', dateStr?: string): string {
+  const cleanDate = (dateStr || new Date().toISOString().slice(0, 10)).replace(/[^0-9-]/g, '');
+  return `${prefix}-${cleanDate || Date.now().toString(36)}`;
+}
+
+export interface ReadTimeMetrics {
+  minutes: number;
+  label: string;
+  words: number;
+  chars: number;
+  cjkChars: number;
+}
+
+export function estimateReadTime(markdown: string): ReadTimeMetrics {
+  // Strip fenced code blocks (count lightly), inline HTML tags, and markdown punctuation
+  const stripped = String(markdown || '')
+    .replace(/```[\s\S]*?```/g, (block) => {
+      const codeLines = block.split('\n').slice(1, -1).join(' ');
+      return ` ${codeLines.slice(0, Math.ceil(codeLines.length * 0.45))} `;
+    })
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, ' $1 ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, ' $1 ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#>*_`~|-]+/g, ' ');
+
+  const cjkMatches = stripped.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]/g);
+  const cjkChars = cjkMatches ? cjkMatches.length : 0;
+
+  const nonCjk = stripped.replace(
+    /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]/g,
+    ' '
+  );
+  const latinWords = nonCjk
+    .trim()
+    .split(/\s+/)
+    .filter((w) => /[a-zA-Z0-9]/.test(w)).length;
+
+  const chars = String(markdown || '').replace(/\s+/g, '').length;
+  const minutesRaw = cjkChars / 500 + latinWords / 200;
+  const minutes = Math.max(1, Math.round(minutesRaw));
+
+  return {
+    minutes,
+    label: `${minutes} min`,
+    words: latinWords,
+    chars,
+    cjkChars,
+  };
 }
 
 export function splitCommaList(value: string): string[] {

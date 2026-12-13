@@ -46,6 +46,7 @@ export function initWorksTab(
   let sidebarCatFilter: 'all' | 'web' | 'app' | 'game' = 'all';
   let originalId = '';
   let isNewWork = false;
+  let idManuallyEdited = false;
   let orderDirty = false;
   let formDirty = false;
   let previewLang: 'en' | 'ja' = 'en';
@@ -120,6 +121,21 @@ export function initWorksTab(
   const setDirty = (dirty: boolean) => {
     formDirty = dirty;
     elDirtyPill?.classList.toggle('is-hidden', !dirty && !orderDirty);
+    ctx.onDirtyChange?.();
+  };
+
+  const setOrderDirty = (dirty: boolean) => {
+    orderDirty = dirty;
+    elDirtyPill?.classList.toggle('is-hidden', !formDirty && !orderDirty);
+    ctx.onDirtyChange?.();
+  };
+
+  const syncWorkUrlParam = (workId: string) => {
+    const nextUrl = new URL(window.location.href);
+    if (nextUrl.searchParams.get('tab') !== 'works') return;
+    if (workId) nextUrl.searchParams.set('work', workId);
+    else nextUrl.searchParams.delete('work');
+    window.history.replaceState({}, '', `${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
   };
 
   const syncHomeNote = () => {
@@ -241,7 +257,7 @@ export function initWorksTab(
             </div>
             <div class="wk-prev-col-media">
               <div class="wk-prev-frame ${coverFrameClass}">${mediaHtml}</div>
-              <span class="wk-prev-details-link">${useJa ? '詳細を見る ->' : 'DETAILS ->'}</span>
+              <span class="wk-prev-details-link">DETAILS -></span>
             </div>
           </div>
         </div>
@@ -262,14 +278,14 @@ export function initWorksTab(
 
       const bulletsHtml = highlightsList.length
         ? `<div>
-             <div class="wk-prev-subhead">${useJa ? '主な実装・ポイント' : 'KEY DETAILS'}</div>
+             <div class="wk-prev-subhead">KEY DETAILS</div>
              <ul class="wk-prev-bullets">${highlightsList.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}</ul>
            </div>`
         : '';
 
       const stackHtml = stackItems.length
         ? `<div>
-             <div class="wk-prev-subhead">${useJa ? '使用技術' : 'TECH STACK'}</div>
+             <div class="wk-prev-subhead">TECH STACK</div>
              <div class="wk-prev-chips">${stackItems.map((s) => `<span class="wk-prev-chip">${escapeHtml(s)}</span>`).join('')}</div>
            </div>`
         : '';
@@ -277,14 +293,14 @@ export function initWorksTab(
       const linksHtml =
         elLiveUrl.value.trim() || elRepoUrl.value.trim()
           ? `<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;">
-               ${elLiveUrl.value.trim() ? `<span class="badge-btn" style="font-size:0.72rem;padding:4px 10px;">${useJa ? '公開サイトを開く ->' : 'OPEN LIVE SITE ->'}</span>` : ''}
-               ${elRepoUrl.value.trim() ? `<span class="badge-btn" style="font-size:0.72rem;padding:4px 10px;">${useJa ? 'GitHubリポジトリ ->' : 'GITHUB REPO ->'}</span>` : ''}
+               ${elLiveUrl.value.trim() ? `<span class="badge-btn" style="font-size:0.72rem;padding:4px 10px;">OPEN LIVE SITE -></span>` : ''}
+               ${elRepoUrl.value.trim() ? `<span class="badge-btn" style="font-size:0.72rem;padding:4px 10px;">GITHUB REPO -></span>` : ''}
              </div>`
           : '';
 
       const galHtml = validGallery.length
         ? `<div>
-             <div class="wk-prev-subhead">${useJa ? 'その他の画面' : 'ADDITIONAL SCREENS'} (${validGallery.length})</div>
+             <div class="wk-prev-subhead">ADDITIONAL SCREENS (${validGallery.length})</div>
              <div class="wk-prev-gal-grid">
                ${validGallery
                  .map(
@@ -604,7 +620,7 @@ export function initWorksTab(
       upBtn.title = 'Move up';
       upBtn.addEventListener('click', () => {
         if (moveArrayItem(works, idx, -1)) {
-          orderDirty = true;
+          setOrderDirty(true);
           renderSidebar();
           syncPreview();
           ctx.setStatus('Work sequence updated — click SAVE ORDER to apply.');
@@ -619,7 +635,7 @@ export function initWorksTab(
       downBtn.title = 'Move down';
       downBtn.addEventListener('click', () => {
         if (moveArrayItem(works, idx, 1)) {
-          orderDirty = true;
+          setOrderDirty(true);
           renderSidebar();
           syncPreview();
           ctx.setStatus('Work sequence updated — click SAVE ORDER to apply.');
@@ -639,7 +655,7 @@ export function initWorksTab(
     (w) => w.id,
     (reordered) => {
       works = reordered;
-      orderDirty = true;
+      setOrderDirty(true);
       renderSidebar();
       syncPreview();
       ctx.setStatus('Work sequence reordered — click SAVE ORDER to apply.');
@@ -648,6 +664,7 @@ export function initWorksTab(
 
   const loadWork = (w: ProjectItem) => {
     isNewWork = false;
+    idManuallyEdited = false;
     originalId = w.id;
     elTitle.value = w.title;
     if (elTitleJa) elTitleJa.value = w.titleJa || '';
@@ -679,12 +696,14 @@ export function initWorksTab(
     renderGalleryCards();
     renderSidebar();
     syncPreview();
+    syncWorkUrlParam(w.id);
     ctx.setStatus(`Editing work: ${w.title} (${w.id})`);
   };
 
   const startNewWork = () => {
     if (formDirty && !confirm('Discard unsaved edits to current work?')) return;
     isNewWork = true;
+    idManuallyEdited = false;
     originalId = '';
     elTitle.value = '';
     if (elTitleJa) elTitleJa.value = '';
@@ -731,6 +750,7 @@ export function initWorksTab(
     }
 
     isNewWork = true;
+    idManuallyEdited = true;
     originalId = '';
     elTitle.value = `${srcTitle} (Copy)`;
     if (elTitleJa && elTitleJa.value.trim()) {
@@ -961,8 +981,9 @@ export function initWorksTab(
         body: JSON.stringify(payload),
       });
       works = res.works;
-      orderDirty = false;
+      setOrderDirty(false);
       isNewWork = false;
+      idManuallyEdited = false;
       originalId = res.id;
       const saved = works.find((w) => w.id === res.id);
       if (saved) loadWork(saved);
@@ -983,7 +1004,7 @@ export function initWorksTab(
         body: JSON.stringify({ order: works.map((w) => w.id) }),
       });
       works = res.works;
-      orderDirty = false;
+      setOrderDirty(false);
       renderSidebar();
       syncPreview();
       await ctx.refreshGitStatus('content(works): reorder projects');
@@ -1002,8 +1023,8 @@ export function initWorksTab(
         { method: 'DELETE' }
       );
       works = res.works;
-      orderDirty = false;
-      formDirty = false;
+      setOrderDirty(false);
+      setDirty(false);
       if (works.length > 0) loadWork(works[0]);
       else startNewWork();
       await ctx.refreshGitStatus(`content(works): remove ${res.deleted}`);
@@ -1015,14 +1036,19 @@ export function initWorksTab(
 
   // --- Wire Events ---
   elTitle.addEventListener('input', () => {
-    if (isNewWork) elId.value = slugify(elTitle.value);
+    if (isNewWork && !idManuallyEdited) elId.value = slugify(elTitle.value);
+    setDirty(true);
+    syncPreview();
+  });
+
+  elId.addEventListener('input', () => {
+    if (isNewWork) idManuallyEdited = Boolean(elId.value.trim());
     setDirty(true);
     syncPreview();
   });
 
   [
     elTitleJa,
-    elId,
     elCategory,
     elYear,
     elPreviewMode,

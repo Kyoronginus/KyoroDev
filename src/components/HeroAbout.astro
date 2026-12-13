@@ -1,4 +1,4 @@
-  ---
+---
 // Direct dark-mode port of Kyororoom/src/components/about/AboutSection.astro
 import SocialLinks from './SocialLinks.astro';
 import { siteConfig } from '../config/site';
@@ -82,20 +82,18 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
               </span>
             </div>
 
-            {spotifyEmbedUrl && (
-              <div class="sp-head-actions">
-                <button
-                  type="button"
-                  class="sp-action-btn"
-                  id="sp-embed-toggle"
-                  aria-expanded="false"
-                  data-embed-url={spotifyEmbedUrl}
-                  title="Toggle embedded player"
-                >
-                  PLAY
-                </button>
-              </div>
-            )}
+            <div class={`sp-head-actions ${spotifyEmbedUrl ? '' : 'is-hidden'}`} id="sp-embed-actions">
+              <button
+                type="button"
+                class="sp-action-btn"
+                id="sp-embed-toggle"
+                aria-expanded="false"
+                data-embed-url={spotifyEmbedUrl || ''}
+                title="Toggle embedded player"
+              >
+                PLAY
+              </button>
+            </div>
           </div>
 
           <div class="sp-body">
@@ -746,6 +744,7 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
   let githubPollTimer = 0;
   let lanyardPollTimer = 0;
   let spotifyPollTimer = 0;
+  let aboutVisibilityHandler: (() => void) | null = null;
 
   function clearAboutTimers() {
     if (githubPollTimer) {
@@ -759,6 +758,10 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     if (spotifyPollTimer) {
       window.clearInterval(spotifyPollTimer);
       spotifyPollTimer = 0;
+    }
+    if (aboutVisibilityHandler) {
+      document.removeEventListener('visibilitychange', aboutVisibilityHandler);
+      aboutVisibilityHandler = null;
     }
   }
 
@@ -971,15 +974,55 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     const elCoverLink = document.getElementById('sp-cover-link') as HTMLAnchorElement | null;
     const elCoverImg = document.getElementById('sp-cover-img') as HTMLImageElement | null;
     const elCoverFallback = document.getElementById('sp-cover-fallback');
+    const elEmbedActions = document.getElementById('sp-embed-actions');
     const elEmbedToggle = document.getElementById('sp-embed-toggle') as HTMLButtonElement | null;
     const elEmbedWrap = document.getElementById('sp-embed-wrap');
+
+    const toClientSpotifyEmbedUrl = (rawUrl: string): string => {
+      try {
+        const parsed = new URL(rawUrl);
+        if (!parsed.hostname.includes('open.spotify.com')) return '';
+        const match = parsed.pathname.match(
+          /\/(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/
+        );
+        if (!match) return '';
+        return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&theme=0`;
+      } catch {
+        return '';
+      }
+    };
+
+    const syncEmbedTarget = (trackUrl: string) => {
+      if (!elEmbedToggle || !elEmbedActions) return;
+      const nextEmbed = toClientSpotifyEmbedUrl(trackUrl);
+      if (nextEmbed) {
+        const prevEmbed = elEmbedToggle.dataset.embedUrl || '';
+        elEmbedToggle.dataset.embedUrl = nextEmbed;
+        elEmbedActions.classList.remove('is-hidden');
+        const existingIframe = elEmbedWrap?.querySelector('iframe');
+        if (existingIframe && prevEmbed !== nextEmbed) {
+          existingIframe.src = nextEmbed;
+        }
+      } else {
+        elEmbedToggle.dataset.embedUrl = '';
+        elEmbedActions.classList.add('is-hidden');
+        if (elEmbedWrap) {
+          elEmbedWrap.classList.add('is-hidden');
+          elEmbedToggle.classList.remove('is-active');
+          elEmbedToggle.setAttribute('aria-expanded', 'false');
+          elEmbedToggle.textContent = 'PLAY';
+        }
+      }
+    };
 
     if (elEmbedToggle && elEmbedWrap && !elEmbedToggle.dataset.bound) {
       elEmbedToggle.dataset.bound = '1';
       elEmbedToggle.addEventListener('click', () => {
         const willOpen = elEmbedWrap.classList.contains('is-hidden');
         elEmbedWrap.classList.toggle('is-hidden', !willOpen);
+        elEmbedToggle.classList.toggle('is-active', willOpen);
         elEmbedToggle.setAttribute('aria-expanded', String(willOpen));
+        elEmbedToggle.textContent = willOpen ? 'CLOSE' : 'PLAY';
         if (willOpen && !elEmbedWrap.querySelector('iframe')) {
           const embedUrl = elEmbedToggle.dataset.embedUrl || '';
           if (embedUrl) {
@@ -1067,6 +1110,7 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
         elArtist.textContent = track.album ? `${track.artist} — ${track.album}` : track.artist;
       }
       if (elCoverLink) elCoverLink.href = targetUrl;
+      syncEmbedTarget(targetUrl);
       if (elCoverImg && elCoverFallback) {
         const safeCover = track.cover ? safeHttpUrl(track.cover, '') : '';
         if (safeCover) {
@@ -1088,7 +1132,7 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       }
     };
 
-    if (widget && apiUrl) {
+    if (widget && (apiUrl || spotifyLanyardId || discordUserId)) {
       try {
         const rawCached = localStorage.getItem(SP_CACHE_KEY);
         if (rawCached) {
@@ -1236,6 +1280,13 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
       pollSpotifyStandalone();
       spotifyPollTimer = window.setInterval(pollSpotifyStandalone, 15000);
     }
+
+    aboutVisibilityHandler = () => {
+      if (document.hidden) return;
+      if (sharedLanyard) pollLanyard();
+      if (widget && (apiUrl || (spotifyLanyardId && !sameLanyardId))) pollSpotifyStandalone();
+    };
+    document.addEventListener('visibilitychange', aboutVisibilityHandler);
   }
 
   const mobileWidgetsMql =

@@ -5,7 +5,7 @@
 // - Balanced 4-corner perimeter framing (Profile, Works, Blog windows + identity meta)
 //   leaving the entire center horizontal band unobstructed for the 3D showcase
 import { siteConfig } from '../config/site';
-const heroBgWord = (siteConfig.heroBgWord || 'PORTFOLIO').toUpperCase();
+const heroBgWord = (siteConfig.heroBgWord ?? 'PORTFOLIO').trim().toUpperCase();
 ---
 
 <section
@@ -16,13 +16,15 @@ const heroBgWord = (siteConfig.heroBgWord || 'PORTFOLIO').toUpperCase();
 >
   <!-- Center Visual Stage (Backdrop word + Interactive 3D canvas) -->
   <div class="hero-visual-layer">
-    <div
-      class="hero-bg-word"
-      data-hero-bg-word={heroBgWord}
-      aria-hidden="true"
-    >
-      {heroBgWord}
-    </div>
+    {heroBgWord && (
+      <div
+        class="hero-bg-word"
+        data-hero-bg-word={heroBgWord}
+        aria-hidden="true"
+      >
+        {heroBgWord}
+      </div>
+    )}
     <canvas
       class="hero-3d-canvas"
       data-hero-canvas

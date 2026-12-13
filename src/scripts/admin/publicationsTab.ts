@@ -17,6 +17,7 @@ export function initPublicationsTab(
   let items = [...initialPublications];
   let originalId = '';
   let isNewItem = false;
+  let idManuallyEdited = false;
   let orderDirty = false;
   let formDirty = false;
   let previewLang: 'en' | 'ja' = 'en';
@@ -63,6 +64,21 @@ export function initPublicationsTab(
   const setDirty = (dirty: boolean) => {
     formDirty = dirty;
     elDirtyPill?.classList.toggle('is-hidden', !dirty && !orderDirty);
+    ctx.onDirtyChange?.();
+  };
+
+  const setOrderDirty = (dirty: boolean) => {
+    orderDirty = dirty;
+    elDirtyPill?.classList.toggle('is-hidden', !formDirty && !orderDirty);
+    ctx.onDirtyChange?.();
+  };
+
+  const syncPaperUrlParam = (paperId: string) => {
+    const nextUrl = new URL(window.location.href);
+    if (nextUrl.searchParams.get('tab') !== 'publications') return;
+    if (paperId) nextUrl.searchParams.set('paper', paperId);
+    else nextUrl.searchParams.delete('paper');
+    window.history.replaceState({}, '', `${nextUrl.pathname}?${nextUrl.searchParams.toString()}`);
   };
 
   const syncViewLink = () => {
@@ -99,8 +115,7 @@ export function initPublicationsTab(
     const role = (useJa && elRoleJa.value.trim()) || elRole.value.trim() || 'Author';
     const pubDate = (useJa && elPublishedDateJa.value.trim()) || elPublishedDate.value.trim() || year;
     const doi = elDoi.value.trim();
-    const urlLabel =
-      (useJa && elUrlLabelJa.value.trim()) || elUrlLabel.value.trim() || 'READ PAPER';
+    const urlLabel = elUrlLabel.value.trim() || 'READ PAPER';
     const summaryText =
       (useJa && elSummaryJa.value.trim()) || elSummary.value.trim() || 'Paper summary...';
     const abstractParas = splitParagraphs(
@@ -139,7 +154,7 @@ export function initPublicationsTab(
             <p class="wk-prev-lead">${escapeHtml(summaryText)}</p>
             ${tagsHtml}
             <div style="display:flex;justify-content:flex-end;">
-              <span class="wk-prev-details-link">${useJa ? '要旨を読む ->' : 'READ ABSTRACT ->'}</span>
+              <span class="wk-prev-details-link">READ ABSTRACT -></span>
             </div>
           </div>
         </div>
@@ -153,7 +168,7 @@ export function initPublicationsTab(
 
       const bulletsHtml = highlightsList.length
         ? `<div>
-             <div class="wk-prev-subhead">${useJa ? '主な貢献' : 'KEY CONTRIBUTIONS'}</div>
+             <div class="wk-prev-subhead">KEY CONTRIBUTIONS</div>
              <ul class="wk-prev-bullets">${highlightsList
                .map((h) => `<li>${escapeHtml(h)}</li>`)
                .join('')}</ul>
@@ -181,11 +196,11 @@ export function initPublicationsTab(
               ${doi ? `<span>DOI: ${escapeHtml(doi)}</span>` : ''}
             </div>
             <div>
-              <div class="wk-prev-subhead">${useJa ? '要旨' : 'ABSTRACT'}</div>
+              <div class="wk-prev-subhead">ABSTRACT</div>
               <div class="wk-prev-paragraphs">${absHtml}</div>
             </div>
             ${bulletsHtml}
-            ${tagsHtml ? `<div><div class="wk-prev-subhead">${useJa ? 'キーワード' : 'KEYWORDS'}</div>${tagsHtml}</div>` : ''}
+            ${tagsHtml ? `<div><div class="wk-prev-subhead">KEYWORDS</div>${tagsHtml}</div>` : ''}
             ${elUrl.value.trim() ? `<div style="padding-top:4px;"><span class="badge-btn" style="font-size:0.72rem;padding:4px 10px;">${escapeHtml(urlLabel)} -></span></div>` : ''}
           </div>
         </div>
@@ -299,7 +314,7 @@ export function initPublicationsTab(
       upBtn.disabled = isFiltered || idx === 0;
       upBtn.addEventListener('click', () => {
         if (moveArrayItem(items, idx, -1)) {
-          orderDirty = true;
+          setOrderDirty(true);
           renderSidebar();
           syncPreview();
           ctx.setStatus('Publication order updated — click SAVE ORDER to apply.');
@@ -313,7 +328,7 @@ export function initPublicationsTab(
       downBtn.disabled = isFiltered || idx === items.length - 1;
       downBtn.addEventListener('click', () => {
         if (moveArrayItem(items, idx, 1)) {
-          orderDirty = true;
+          setOrderDirty(true);
           renderSidebar();
           syncPreview();
           ctx.setStatus('Publication order updated — click SAVE ORDER to apply.');
@@ -333,7 +348,7 @@ export function initPublicationsTab(
     (pub) => pub.id,
     (reordered) => {
       items = reordered;
-      orderDirty = true;
+      setOrderDirty(true);
       renderSidebar();
       syncPreview();
       ctx.setStatus('Publication order updated — click SAVE ORDER to apply.');
@@ -342,6 +357,7 @@ export function initPublicationsTab(
 
   const loadItem = (pub: PublicationItem) => {
     isNewItem = false;
+    idManuallyEdited = false;
     originalId = pub.id;
     elTitle.value = pub.title;
     elId.value = pub.id;
@@ -369,12 +385,14 @@ export function initPublicationsTab(
     renderTagChips();
     renderSidebar();
     syncPreview();
+    syncPaperUrlParam(pub.id);
     ctx.setStatus(`Editing publication: ${pub.venue} (${pub.id})`);
   };
 
   const startNewItem = () => {
     if (formDirty && !confirm('Discard unsaved edits to current publication?')) return;
     isNewItem = true;
+    idManuallyEdited = false;
     originalId = '';
     elTitle.value = '';
     elId.value = '';
@@ -418,6 +436,7 @@ export function initPublicationsTab(
     }
 
     isNewItem = true;
+    idManuallyEdited = true;
     originalId = '';
     elTitle.value = `${srcTitle} (Copy)`;
     elId.value = candidate;
@@ -500,8 +519,9 @@ export function initPublicationsTab(
         }
       );
       items = res.publications;
-      orderDirty = false;
+      setOrderDirty(false);
       isNewItem = false;
+      idManuallyEdited = false;
       originalId = res.id;
       const saved = items.find((p) => p.id === res.id);
       if (saved) loadItem(saved);
@@ -522,7 +542,7 @@ export function initPublicationsTab(
         body: JSON.stringify({ order: items.map((p) => p.id) }),
       });
       items = res.publications;
-      orderDirty = false;
+      setOrderDirty(false);
       renderSidebar();
       syncPreview();
       await ctx.refreshGitStatus('content(publications): reorder papers');
@@ -541,8 +561,8 @@ export function initPublicationsTab(
         { method: 'DELETE' }
       );
       items = res.publications;
-      orderDirty = false;
-      formDirty = false;
+      setOrderDirty(false);
+      setDirty(false);
       if (items.length > 0) loadItem(items[0]);
       else startNewItem();
       await ctx.refreshGitStatus(`content(publications): remove ${res.deleted}`);
@@ -553,13 +573,18 @@ export function initPublicationsTab(
   };
 
   elTitle.addEventListener('input', () => {
-    if (isNewItem) elId.value = slugify(elTitle.value);
+    if (isNewItem && !idManuallyEdited) elId.value = slugify(elTitle.value);
+    setDirty(true);
+    syncPreview();
+  });
+
+  elId.addEventListener('input', () => {
+    if (isNewItem) idManuallyEdited = Boolean(elId.value.trim());
     setDirty(true);
     syncPreview();
   });
 
   [
-    elId,
     elYear,
     elPublishedDate,
     elPublishedDateJa,

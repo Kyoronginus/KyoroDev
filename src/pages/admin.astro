@@ -43,6 +43,17 @@ const initialPosts = initialEntries.map((entry) => ({
   </head>
   <body>
     <main class="admin-shell" data-admin-root data-is-dev={String(isDev)}>
+    <!-- Focus / Zen Mode Minimal Top Bar (shown only in Blog Focus Mode) -->
+    <div class="focus-topbar">
+      <div class="focus-topbar-left">
+        <button type="button" class="badge-btn" id="ed-focus-exit-btn">&larr; EXIT FOCUS (ESC)</button>
+        <span class="focus-status" id="ed-focus-status">WRITE MODE</span>
+      </div>
+      <div class="focus-topbar-right">
+        <button type="button" class="badge-btn btn-save" id="ed-focus-save-btn">SAVE POST (⌘S)</button>
+      </div>
+    </div>
+
     <header class="admin-topbar">
       <div class="admin-topbar-left">
         <a href="/" class="badge-btn">&larr; HOME</a>
@@ -72,6 +83,11 @@ const initialPosts = initialEntries.map((entry) => ({
         </label>
       </div>
 
+      <div class="git-unsaved-banner is-hidden" id="ed-git-unsaved-banner">
+        <span id="ed-git-unsaved-text">You have unsaved edits in open tabs. Save them before committing so Git includes them.</span>
+        <button type="button" class="tb-btn tb-btn-accent" id="ed-git-save-all-btn">SAVE ALL UNSAVED</button>
+      </div>
+
       <div class="git-action-row">
         <input
           type="text"
@@ -91,27 +107,39 @@ const initialPosts = initialEntries.map((entry) => ({
     <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
       <button type="button" class="section-filter-btn active" data-admin-tab="blog" role="tab" aria-selected="true">
         BLOG <span class="filter-count" id="tab-blog-count">({initialPosts.length})</span>
+        <span class="tab-dirty-dot is-hidden" data-tab-dirty="blog" title="Unsaved changes"></span>
       </button>
       <button type="button" class="section-filter-btn" data-admin-tab="works" role="tab" aria-selected="false">
         WORKS <span class="filter-count" id="tab-works-count">({projects.length})</span>
+        <span class="tab-dirty-dot is-hidden" data-tab-dirty="works" title="Unsaved changes"></span>
       </button>
       <button type="button" class="section-filter-btn" data-admin-tab="publications" role="tab" aria-selected="false">
         PUBLICATIONS <span class="filter-count" id="tab-pubs-count">({publications.length})</span>
+        <span class="tab-dirty-dot is-hidden" data-tab-dirty="publications" title="Unsaved changes"></span>
       </button>
       <button type="button" class="section-filter-btn" data-admin-tab="site" role="tab" aria-selected="false">
         SITE &amp; PROFILE
+        <span class="tab-dirty-dot is-hidden" data-tab-dirty="site" title="Unsaved changes"></span>
       </button>
     </nav>
 
-    <!-- ================= TAB 1: BLOG ================= -->
+    <!-- ================= TAB 1: BLOG (Patreon-Inspired Composer) ================= -->
     <section class="admin-panel" data-admin-panel="blog">
-      <div class="panel-actions-bar">
+      <div class="panel-actions-bar blog-actions-bar">
         <div class="panel-actions-left">
           <a href="/blog" class="badge-btn">BLOG ARCHIVE</a>
           <a href="/blog" class="badge-btn" id="ed-view-btn">VIEW POST -&gt;</a>
           <span class="dirty-pill is-hidden" id="ed-dirty-pill">UNSAVED</span>
         </div>
         <div class="panel-actions-right">
+          <div class="publish-switch" role="group" aria-label="Post visibility status">
+            <button type="button" class="publish-switch-btn" data-ed-publish-state="draft" aria-pressed="false">
+              DRAFT
+            </button>
+            <button type="button" class="publish-switch-btn is-active" data-ed-publish-state="published" aria-pressed="true">
+              PUBLISHED
+            </button>
+          </div>
           <button type="button" class="badge-btn" id="ed-dup-btn">DUPLICATE</button>
           <button type="button" class="badge-btn" id="ed-export-btn">EXPORT .MD</button>
           <button type="button" class="badge-btn btn-danger" id="ed-delete-btn">DELETE</button>
@@ -119,8 +147,8 @@ const initialPosts = initialEntries.map((entry) => ({
         </div>
       </div>
 
-      <div class="editor-workspace">
-        <aside class="editor-sidebar widget">
+      <div class="editor-workspace blog-workspace">
+        <aside class="editor-sidebar widget blog-sidebar">
           <button type="button" class="badge-btn btn-new-post" id="ed-new-btn">
             + NEW POST
           </button>
@@ -138,61 +166,125 @@ const initialPosts = initialEntries.map((entry) => ({
           <div class="sidebar-list" id="ed-post-list"></div>
         </aside>
 
-        <div class="editor-main">
-          <div class="meta-grid widget">
-            <div class="field field-wide">
-              <label for="ed-title">TITLE</label>
-              <input id="ed-title" type="text" placeholder="Post title..." />
-            </div>
-            <div class="field">
-              <label for="ed-slug">SLUG (filename)</label>
-              <input id="ed-slug" type="text" placeholder="my-post-slug" />
-            </div>
-            <div class="field">
-              <label for="ed-date">DATE</label>
-              <input id="ed-date" type="date" />
-            </div>
-            <div class="field">
-              <label for="ed-readtime">READ TIME</label>
-              <input id="ed-readtime" type="text" placeholder="4 min" />
-            </div>
-            <div class="field">
-              <label for="ed-tags">TAGS (comma separated)</label>
-              <input id="ed-tags" type="text" placeholder="Rust, WebGL, Notes" />
-            </div>
-            <div class="field field-wide">
-              <label for="ed-summary">SUMMARY</label>
-              <input id="ed-summary" type="text" placeholder="One-sentence overview..." />
-            </div>
-            <div class="field field-wide">
-              <label for="ed-cover">COVER IMAGE (drop image onto box, upload, or paste URL)</label>
-              <div class="cover-input-row cover-dropzone" id="ed-cover-dropzone">
-                <div class="cover-mini-thumb is-empty" id="ed-cover-thumb" title="Click or drop cover image"><span>NO COVER</span></div>
-                <input id="ed-cover" type="text" placeholder="/assets/blog/cover.webp or https://..." />
-                <button type="button" class="tb-btn tb-btn-accent" id="ed-cover-upload-btn">UPLOAD</button>
-                <button type="button" class="tb-btn" id="ed-cover-clear-btn">CLEAR</button>
-              </div>
-            </div>
-            <div class="field field-wide">
-              <label class="draft-check">
-                <input id="ed-draft" type="checkbox" />
-                <span>DRAFT (hide from public blog list)</span>
-              </label>
+        <div class="editor-main blog-composer-main">
+          <!-- Local Draft Crash Recovery Notice -->
+          <div class="recovery-banner widget is-hidden" id="ed-recovery-banner" role="alert">
+            <span id="ed-recovery-text">Unsaved local backup found.</span>
+            <div class="toolbar-buttons">
+              <button type="button" class="tb-btn tb-btn-accent" id="ed-recovery-restore-btn">RESTORE BACKUP</button>
+              <button type="button" class="tb-btn" id="ed-recovery-discard-btn">DISCARD</button>
             </div>
           </div>
 
-          <div class="md-toolbar widget">
+          <!-- Writing-First Canvas Header: Visual Cover Banner + Headline + Summary + Collapsible Settings -->
+          <div class="composer-card widget">
+            <div class="cover-banner" id="ed-cover-banner">
+              <div class="cover-banner-empty" id="ed-cover-banner-empty" role="button" tabindex="0">
+                <span class="cover-banner-plus">+ ADD COVER IMAGE</span>
+                <span class="cover-banner-sub">Drop image here, click to upload, or pick from Library</span>
+              </div>
+              <img id="ed-cover-banner-img" class="cover-banner-img is-hidden" alt="Post cover preview" />
+              <div class="cover-banner-overlay">
+                <button type="button" class="tb-btn tb-btn-accent" id="ed-cover-upload-btn">CHANGE COVER</button>
+                <button type="button" class="tb-btn" id="ed-cover-lib-btn">LIBRARY</button>
+                <button type="button" class="tb-btn btn-danger" id="ed-cover-clear-btn">REMOVE</button>
+              </div>
+            </div>
+
+            <div class="composer-head-fields">
+              <input
+                id="ed-title"
+                class="composer-title-input"
+                type="text"
+                placeholder="Post title..."
+                autocomplete="off"
+              />
+              <textarea
+                id="ed-summary"
+                class="composer-summary-input"
+                rows="1"
+                placeholder="Add a short subtitle or summary hook (shown on blog cards & OGP)..."
+              ></textarea>
+
+              <div class="composer-meta-strip">
+                <span class="composer-meta-pill" id="ed-meta-summary-text">/blog/auto-slug</span>
+                <button
+                  type="button"
+                  class="tb-btn"
+                  id="ed-settings-toggle-btn"
+                  aria-expanded="false"
+                  aria-controls="ed-settings-drawer"
+                >
+                  POST SETTINGS ▾
+                </button>
+              </div>
+            </div>
+
+            <!-- Collapsible Technical Metadata & Tag Chips Drawer -->
+            <div class="composer-settings is-hidden" id="ed-settings-drawer">
+              <div class="meta-grid composer-settings-grid">
+                <div class="field">
+                  <div class="label-row">
+                    <label for="ed-slug">SLUG (URL &amp; filename)</label>
+                    <button type="button" class="tb-btn tb-btn-mini" id="ed-slug-auto-btn" title="Auto-generate slug from title">AUTO</button>
+                  </div>
+                  <input id="ed-slug" type="text" placeholder="my-post-slug" />
+                </div>
+                <div class="field">
+                  <label for="ed-date">PUBLISH DATE</label>
+                  <input id="ed-date" type="date" />
+                </div>
+                <div class="field">
+                  <div class="label-row">
+                    <label for="ed-readtime">READ TIME (JP + EN auto)</label>
+                    <button type="button" class="tb-btn tb-btn-mini" id="ed-readtime-auto-btn" title="Recalculate from post length">AUTO</button>
+                  </div>
+                  <input id="ed-readtime" type="text" placeholder="4 min" />
+                </div>
+                <div class="field">
+                  <label for="ed-cover">COVER URL OVERRIDE</label>
+                  <input id="ed-cover" type="text" placeholder="/assets/blog/cover.webp or https://..." />
+                </div>
+                <div class="field field-wide">
+                  <label for="ed-tags-input">TAGS</label>
+                  <div class="stack-chip-box">
+                    <div class="stack-chips" id="ed-tags-chips"></div>
+                    <div class="stack-input-row">
+                      <input
+                        id="ed-tags-input"
+                        type="text"
+                        placeholder="Type a tag (e.g. WebGL, Devlog) and press Enter or comma..."
+                      />
+                      <button type="button" class="tb-btn tb-btn-accent" id="ed-tags-add-btn">+ ADD</button>
+                    </div>
+                    <div class="stack-suggestions" id="ed-tags-suggestions"></div>
+                  </div>
+                </div>
+                <input id="ed-draft" type="checkbox" hidden />
+              </div>
+            </div>
+          </div>
+
+          <!-- Sticky Formatting + Block Inserter + Mode Bar -->
+          <div class="md-toolbar blog-toolbar widget">
             <div class="toolbar-buttons">
-              <button type="button" class="tb-btn" data-md-wrap="## |">H2</button>
-              <button type="button" class="tb-btn" data-md-wrap="### |">H3</button>
-              <button type="button" class="tb-btn" data-md-wrap="**|**">B</button>
-              <button type="button" class="tb-btn" data-md-wrap="`|`">&lt;/&gt;</button>
-              <button type="button" class="tb-btn" data-md-wrap="```ts\n|\n```">CODE</button>
-              <button type="button" class="tb-btn" data-md-wrap="[|](https://)">LINK</button>
-              <button type="button" class="tb-btn" data-md-wrap="- |">LIST</button>
-              <button type="button" class="tb-btn" data-md-wrap="> |">QUOTE</button>
+              <button type="button" class="tb-btn tb-btn-accent" id="ed-block-menu-btn" title="Insert block (or type / on an empty line)">
+                + BLOCK
+              </button>
               <span class="tb-sep" aria-hidden="true"></span>
-              <button type="button" class="tb-btn tb-btn-accent" id="ed-media-upload-btn">+ MEDIA</button>
+              <button type="button" class="tb-btn" data-md-wrap="## |" title="Heading 2">H2</button>
+              <button type="button" class="tb-btn" data-md-wrap="### |" title="Heading 3">H3</button>
+              <button type="button" class="tb-btn" data-md-wrap="**|**" title="Bold (⌘B)">B</button>
+              <button type="button" class="tb-btn" data-md-wrap="*|*" title="Italic (⌘I)"><em>I</em></button>
+              <button type="button" class="tb-btn" data-md-wrap="~~|~~" title="Strikethrough (⌘⇧X)"><s>S</s></button>
+              <button type="button" class="tb-btn" data-md-wrap="`|`" title="Inline Code (⌘E)">&lt;/&gt;</button>
+              <button type="button" class="tb-btn" data-md-wrap="```ts\n|\n```" title="Code Block">CODE</button>
+              <button type="button" class="tb-btn" data-md-wrap="__link__" title="Link (⌘K)">LINK</button>
+              <button type="button" class="tb-btn" data-md-wrap="- |" title="Bullet List">LIST</button>
+              <button type="button" class="tb-btn" data-md-wrap="> |" title="Blockquote">QUOTE</button>
+              <button type="button" class="tb-btn" data-md-wrap="__table__" title="Table">TABLE</button>
+              <span class="tb-sep" aria-hidden="true"></span>
+              <button type="button" class="tb-btn tb-btn-accent" id="ed-media-upload-btn" title="Upload image, video, or audio">+ MEDIA</button>
               <button type="button" class="tb-btn" id="ed-media-toggle-btn" aria-expanded="false">
                 LIBRARY <span id="ed-media-count">(0)</span>
               </button>
@@ -202,6 +294,7 @@ const initialPosts = initialEntries.map((entry) => ({
               <button type="button" class="tb-btn is-active" data-pane-mode="split">SPLIT</button>
               <button type="button" class="tb-btn" data-pane-mode="write">WRITE</button>
               <button type="button" class="tb-btn" data-pane-mode="preview">PREVIEW</button>
+              <button type="button" class="tb-btn" id="ed-focus-btn" aria-pressed="false" title="Distraction-free writing (⌘⇧F)">FOCUS</button>
             </div>
           </div>
 
@@ -223,20 +316,37 @@ const initialPosts = initialEntries.map((entry) => ({
             <div class="media-grid" id="ed-media-grid"></div>
           </div>
 
-          <div class="md-panes" id="ed-panes" data-mode="split">
+          <div class="md-panes blog-panes" id="ed-panes" data-mode="split">
             <div class="md-pane md-write-pane widget" id="ed-write-pane">
               <div class="pane-label">
-                <span>MARKDOWN</span>
-                <span class="pane-hint" id="ed-write-hint">DROP OR PASTE MEDIA DIRECTLY</span>
+                <span>COMPOSER</span>
+                <span class="pane-hint" id="ed-write-hint">TYPE / FOR BLOCKS · DROP OR PASTE MEDIA</span>
               </div>
-              <textarea id="ed-body" spellcheck="false" placeholder="Write your post in Markdown..."></textarea>
+
+              <div class="slash-menu is-hidden" id="ed-slash-menu" role="listbox" aria-label="Insert block menu">
+                <div class="slash-header" id="ed-slash-header">INSERT BLOCK</div>
+                <div class="slash-list" id="ed-slash-list"></div>
+              </div>
+
+              <textarea
+                id="ed-body"
+                spellcheck="true"
+                placeholder="Start writing your story... Type / on a new line to insert headings, media, code blocks, or tables. Paste or drop images directly here."
+              ></textarea>
+
+              <div class="composer-footer">
+                <span id="ed-footer-stats">0 chars · ~1 min read</span>
+                <span id="ed-footer-autosave">Synced with disk</span>
+              </div>
             </div>
 
-            <div class="md-pane md-preview-pane widget">
-              <div class="pane-label"><span>LIVE PREVIEW</span></div>
+            <div class="md-pane md-preview-pane widget" id="ed-preview-pane">
+              <div class="pane-label"><span>LIVE PREVIEW (1:1 BLOG VIEW)</span></div>
               <div class="preview-header">
+                <div class="preview-meta" id="ed-preview-meta"></div>
                 <h2 id="ed-preview-title">Untitled post</h2>
                 <p id="ed-preview-summary"></p>
+                <div class="preview-tags is-hidden" id="ed-preview-tags"></div>
                 <div class="preview-cover is-hidden" id="ed-preview-cover"></div>
               </div>
               <div class="preview-body" id="ed-preview-body"></div>
@@ -988,6 +1098,8 @@ const initialPosts = initialEntries.map((entry) => ({
     </section>
   </main>
 
+  <div class="admin-toast-stack" id="admin-toast-stack" aria-live="polite" aria-atomic="true"></div>
+
   <script
     id="admin-bootstrap"
     type="application/json"
@@ -996,7 +1108,7 @@ const initialPosts = initialEntries.map((entry) => ({
       works: projects,
       publications,
       site: siteConfig,
-    })}
+    }).replace(/</g, '\\u003c')}
   />
   </body>
 </html>
@@ -2699,6 +2811,544 @@ const initialPosts = initialEntries.map((entry) => ({
     color: var(--text-strong);
   }
 
+  /* ================= PATREON-INSPIRED BLOG COMPOSER & DASHBOARD POLISH ================= */
+  .tab-dirty-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #f59e0b;
+    display: inline-block;
+    margin-left: 4px;
+    flex-shrink: 0;
+  }
+
+  .git-unsaved-banner,
+  .recovery-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    border: 1px solid #f59e0b;
+    background: rgba(245, 158, 11, 0.09);
+    color: #fde68a;
+    font-size: 0.78rem;
+  }
+
+  .publish-switch {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .publish-switch-btn {
+    padding: 5px 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .publish-switch-btn:hover {
+    color: var(--text-strong);
+  }
+
+  .publish-switch-btn.is-active[data-ed-publish-state='published'] {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .publish-switch-btn.is-active[data-ed-publish-state='draft'] {
+    background: #f59e0b;
+    color: #111;
+  }
+
+  .sidebar-list :global(.sp-row) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-list :global(.sp-thumb) {
+    width: 42px;
+    height: 30px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-subtle);
+    background: #0c0c0e;
+    overflow: hidden;
+  }
+
+  .sidebar-list :global(.sp-thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .sidebar-list :global(.sp-info) {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .sidebar-list :global(.sp-draft-tag) {
+    color: #fbbf24;
+    font-weight: bold;
+  }
+
+  .composer-card {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .cover-banner {
+    position: relative;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .cover-banner.is-drop-active {
+    border-color: var(--accent);
+    background: rgba(55, 193, 62, 0.08);
+  }
+
+  .cover-banner-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 11px 16px;
+    cursor: pointer;
+    color: var(--text-dim);
+  }
+
+  .cover-banner-empty:hover {
+    color: var(--accent);
+    background: rgba(55, 193, 62, 0.04);
+  }
+
+  .cover-banner-plus {
+    font-size: 0.76rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+  }
+
+  .cover-banner-sub {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+
+  .cover-banner-img {
+    display: block;
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+  }
+
+  .cover-banner-overlay {
+    display: none;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    gap: 6px;
+    padding: 4px;
+    background: rgba(15, 15, 16, 0.85);
+    border: 1px solid var(--border);
+  }
+
+  .cover-banner.has-cover .cover-banner-overlay {
+    display: flex;
+  }
+
+  .composer-head-fields {
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .composer-title-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-strong);
+    font-family: inherit;
+    font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+    font-weight: bold;
+    line-height: 1.25;
+    padding: 0;
+  }
+
+  .composer-title-input:focus,
+  .composer-summary-input:focus {
+    outline: none;
+  }
+
+  .composer-title-input::placeholder {
+    color: var(--text-dim);
+    opacity: 0.7;
+  }
+
+  .composer-summary-input {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    padding: 0;
+    resize: none;
+    overflow: hidden;
+  }
+
+  .composer-summary-input::placeholder {
+    color: var(--text-dim);
+    opacity: 0.65;
+  }
+
+  .composer-meta-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .composer-meta-pill {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+
+  .composer-settings {
+    border-top: 1px solid var(--border);
+    background: rgba(12, 12, 14, 0.55);
+  }
+
+  .composer-settings-grid {
+    padding: 14px 18px;
+  }
+
+  .tb-btn-mini {
+    padding: 1px 6px;
+    font-size: 0.64rem;
+  }
+
+  .blog-toolbar {
+    position: sticky;
+    top: 8px;
+    z-index: 20;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  .md-write-pane {
+    position: relative;
+  }
+
+  .blog-panes[data-mode='write'] .md-write-pane {
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 20px 26px;
+  }
+
+  .blog-panes[data-mode='write'] #ed-body {
+    font-size: 0.95rem;
+    line-height: 1.85;
+    min-height: 540px;
+  }
+
+  .blog-panes[data-mode='preview'] .md-preview-pane {
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 22px 28px;
+  }
+
+  .md-preview-pane {
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+  }
+
+  .slash-menu {
+    position: absolute;
+    top: 44px;
+    left: 14px;
+    width: min(340px, calc(100% - 28px));
+    max-height: 280px;
+    overflow-y: auto;
+    z-index: 30;
+    border: 1px solid var(--accent);
+    background: #121215;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  }
+
+  .slash-header {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+  }
+
+  .slash-list {
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    gap: 2px;
+  }
+
+  .slash-list :global(.slash-item) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .slash-list :global(.slash-item.is-selected) {
+    border-color: var(--accent);
+    background: rgba(55, 193, 62, 0.12);
+  }
+
+  .slash-list :global(.slash-badge) {
+    width: 34px;
+    height: 24px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.64rem;
+    font-weight: bold;
+    color: var(--accent);
+  }
+
+  .slash-list :global(.slash-text) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .slash-list :global(.slash-label) {
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: var(--text-strong);
+  }
+
+  .slash-list :global(.slash-hint) {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+  }
+
+  .slash-list :global(.slash-empty) {
+    padding: 12px 10px;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  .composer-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  .preview-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .preview-meta :global(.preview-pill) {
+    padding: 1px 6px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 0.66rem;
+    font-weight: bold;
+  }
+
+  .preview-meta :global(.preview-pill.is-draft) {
+    border-color: #f59e0b;
+    color: #fbbf24;
+  }
+
+  .preview-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .preview-tags :global(.preview-tag) {
+    font-size: 0.72rem;
+    padding: 2px 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .preview-body :global(h4) {
+    font-size: 0.96rem;
+    color: var(--text-strong);
+    margin: 14px 0 6px 0;
+  }
+
+  .preview-body :global(.preview-code-wrap) {
+    position: relative;
+    margin: 14px 0;
+  }
+
+  .preview-body :global(.preview-code-lang) {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .preview-body :global(.preview-table-wrap) {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .preview-body :global(figure) {
+    margin: 14px 0;
+  }
+
+  .preview-body :global(figcaption) {
+    margin-top: 5px;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  .preview-body :global(del) {
+    color: var(--text-dim);
+  }
+
+  /* Focus / Zen Writing Mode */
+  .focus-topbar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0 12px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .focus-topbar-left,
+  .focus-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .focus-status {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--text-dim);
+  }
+
+  .admin-shell.is-blog-focus {
+    max-width: 960px;
+  }
+
+  .admin-shell.is-blog-focus .focus-topbar {
+    display: flex;
+  }
+
+  .admin-shell.is-blog-focus .admin-topbar,
+  .admin-shell.is-blog-focus .admin-status-bar,
+  .admin-shell.is-blog-focus .git-drawer,
+  .admin-shell.is-blog-focus .admin-tabs,
+  .admin-shell.is-blog-focus .blog-actions-bar,
+  .admin-shell.is-blog-focus .blog-sidebar {
+    display: none !important;
+  }
+
+  .admin-shell.is-blog-focus .blog-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  /* Bottom-Right Toast Notifications */
+  .admin-toast-stack {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: min(380px, calc(100vw - 36px));
+    pointer-events: none;
+  }
+
+  .admin-toast-stack :global(.admin-toast) {
+    padding: 9px 13px;
+    border: 1px solid var(--border);
+    background: rgba(20, 20, 23, 0.96);
+    color: var(--text-strong);
+    font-size: 0.78rem;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .admin-toast-stack :global(.admin-toast.is-ok) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .admin-toast-stack :global(.admin-toast.is-error) {
+    border-color: #dc2626;
+    color: #fca5a5;
+  }
+
+  .admin-toast-stack :global(.admin-toast.is-fading) {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
   @media (max-width: 960px) {
     .editor-workspace,
     .md-panes,
@@ -2707,9 +3357,20 @@ const initialPosts = initialEntries.map((entry) => ({
       grid-template-columns: 1fr;
     }
 
-    .wk-preview-pane {
+    .wk-preview-pane,
+    .md-preview-pane {
       position: static;
       max-height: none;
+    }
+
+    .blog-toolbar {
+      position: static;
+      box-shadow: none;
+    }
+
+    .blog-panes[data-mode='write'] .md-write-pane,
+    .blog-panes[data-mode='preview'] .md-preview-pane {
+      padding: 14px;
     }
 
     .feeds-edit-list :global(.feed-edit-row) {
@@ -2729,7 +3390,8 @@ const initialPosts = initialEntries.map((entry) => ({
 
   let activeTab: TabId = 'blog';
   const savers: Partial<Record<TabId, () => Promise<void>>> = {};
-  const dirtyChecks: Array<() => boolean> = [];
+  const dirtyByTab: Partial<Record<TabId, () => boolean>> = {};
+  let blogExitFocus: (() => void) | null = null;
   let keydownBound = false;
   let unloadBound = false;
 
@@ -2743,6 +3405,7 @@ const initialPosts = initialEntries.map((entry) => ({
     const bootstrap = dataEl ? JSON.parse(dataEl.textContent || '{}') : {};
 
     const elStatus = document.getElementById('ed-status');
+    const elToastStack = document.getElementById('admin-toast-stack');
     const elGitToggleBtn = document.getElementById('ed-git-toggle-btn');
     const elGitBadge = document.getElementById('ed-git-badge');
     const elGitDrawer = document.getElementById('ed-git-drawer');
@@ -2751,14 +3414,56 @@ const initialPosts = initialEntries.map((entry) => ({
     const elGitMessage = document.getElementById('ed-git-message') as HTMLInputElement | null;
     const elGitPushCheck = document.getElementById('ed-git-push-check') as HTMLInputElement | null;
     const elGitPublishBtn = document.getElementById('ed-git-publish-btn') as HTMLButtonElement | null;
+    const elGitUnsavedBanner = document.getElementById('ed-git-unsaved-banner');
+    const elGitUnsavedText = document.getElementById('ed-git-unsaved-text');
+    const elGitSaveAllBtn = document.getElementById('ed-git-save-all-btn') as HTMLButtonElement | null;
     const elGitLog = document.getElementById('ed-git-log');
 
+    const pushToast = (msg: string, state: StatusState = 'idle') => {
+      if (!elToastStack || state === 'idle') return;
+      const toast = document.createElement('div');
+      toast.className = `admin-toast ${state === 'ok' ? 'is-ok' : 'is-error'}`;
+      toast.textContent = msg;
+      elToastStack.appendChild(toast);
+      window.setTimeout(() => {
+        toast.classList.add('is-fading');
+        window.setTimeout(() => toast.remove(), 260);
+      }, state === 'error' ? 4200 : 2600);
+    };
+
     const setStatus = (msg: string, state: StatusState = 'idle') => {
-      if (!elStatus) return;
-      elStatus.textContent = msg;
-      elStatus.classList.remove('is-ok', 'is-error');
-      if (state === 'ok') elStatus.classList.add('is-ok');
-      if (state === 'error') elStatus.classList.add('is-error');
+      if (elStatus) {
+        elStatus.textContent = msg;
+        elStatus.classList.remove('is-ok', 'is-error');
+        if (state === 'ok') elStatus.classList.add('is-ok');
+        if (state === 'error') elStatus.classList.add('is-error');
+      }
+      if (state === 'ok' || state === 'error') {
+        pushToast(msg, state);
+      }
+    };
+
+    const syncDirtyIndicators = () => {
+      const tabLabels: Record<TabId, string> = {
+        blog: 'BLOG',
+        works: 'WORKS',
+        publications: 'PUBLICATIONS',
+        site: 'SITE & PROFILE',
+      };
+      const dirtyTabs: TabId[] = [];
+      (['blog', 'works', 'publications', 'site'] as TabId[]).forEach((tabId) => {
+        const isDirty = dirtyByTab[tabId]?.() ?? false;
+        const dot = root.querySelector<HTMLElement>(`[data-tab-dirty="${tabId}"]`);
+        dot?.classList.toggle('is-hidden', !isDirty);
+        if (isDirty) dirtyTabs.push(tabId);
+      });
+
+      if (elGitUnsavedBanner) {
+        elGitUnsavedBanner.classList.toggle('is-hidden', dirtyTabs.length === 0);
+        if (elGitUnsavedText && dirtyTabs.length > 0) {
+          elGitUnsavedText.textContent = `Unsaved edits in: ${dirtyTabs.map((t) => tabLabels[t]).join(', ')} — save before committing so Git includes them.`;
+        }
+      }
     };
 
     const refreshGitStatus = async (suggestedMessage?: string) => {
@@ -2790,7 +3495,13 @@ const initialPosts = initialEntries.map((entry) => ({
       }
     };
 
-    const ctx: AdminContext = { isDev, setStatus, refreshGitStatus };
+    const ctx: AdminContext = {
+      isDev,
+      setStatus,
+      refreshGitStatus,
+      onDirtyChange: syncDirtyIndicators,
+      notify: pushToast,
+    };
 
     const worksCtrl = initWorksTab(ctx, bootstrap.works || [], {
       homeLimit: bootstrap.site?.worksMaxVisible ?? 6,
@@ -2805,13 +3516,18 @@ const initialPosts = initialEntries.map((entry) => ({
     savers.works = worksCtrl.save;
     savers.publications = pubsCtrl.save;
     savers.site = siteCtrl.save;
-    dirtyChecks.length = 0;
-    dirtyChecks.push(blogCtrl.isDirty, worksCtrl.isDirty, pubsCtrl.isDirty, siteCtrl.isDirty);
+    dirtyByTab.blog = blogCtrl.isDirty;
+    dirtyByTab.works = worksCtrl.isDirty;
+    dirtyByTab.publications = pubsCtrl.isDirty;
+    dirtyByTab.site = siteCtrl.isDirty;
+    blogExitFocus = blogCtrl.exitFocus;
+    syncDirtyIndicators();
 
     const tabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-admin-tab]'));
     const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-admin-panel]'));
 
     const switchTab = (next: TabId, syncUrl = true) => {
+      if (next !== 'blog') blogExitFocus?.();
       activeTab = next;
       tabBtns.forEach((b) => {
         const active = b.dataset.adminTab === next;
@@ -2844,7 +3560,8 @@ const initialPosts = initialEntries.map((entry) => ({
     if (!unloadBound) {
       unloadBound = true;
       window.addEventListener('beforeunload', (e) => {
-        if (dirtyChecks.some((fn) => fn())) {
+        const anyDirty = Object.values(dirtyByTab).some((fn) => fn?.());
+        if (anyDirty) {
           e.preventDefault();
           e.returnValue = '';
         }
@@ -2856,11 +3573,42 @@ const initialPosts = initialEntries.map((entry) => ({
       elGitDrawer?.classList.toggle('is-hidden', !willOpen);
       elGitToggleBtn.classList.toggle('active', willOpen);
       elGitToggleBtn.setAttribute('aria-expanded', String(willOpen));
-      if (willOpen) refreshGitStatus();
+      if (willOpen) {
+        syncDirtyIndicators();
+        refreshGitStatus();
+      }
+    });
+
+    elGitSaveAllBtn?.addEventListener('click', async () => {
+      if (!isDev || !elGitSaveAllBtn) return;
+      elGitSaveAllBtn.disabled = true;
+      try {
+        for (const tabId of ['blog', 'works', 'publications', 'site'] as TabId[]) {
+          if (dirtyByTab[tabId]?.()) {
+            await savers[tabId]?.();
+          }
+        }
+        syncDirtyIndicators();
+        await refreshGitStatus();
+      } finally {
+        elGitSaveAllBtn.disabled = false;
+      }
     });
 
     elGitPublishBtn?.addEventListener('click', async () => {
       if (!isDev || !elGitPublishBtn) return;
+      const unsavedTabs = (['blog', 'works', 'publications', 'site'] as TabId[]).filter(
+        (t) => dirtyByTab[t]?.()
+      );
+      if (
+        unsavedTabs.length > 0 &&
+        !confirm(
+          `You still have unsaved edits in: ${unsavedTabs.join(', ')}.\n\nCommit only what is already saved on disk? (Cancel to click "SAVE ALL UNSAVED" first.)`
+        )
+      ) {
+        return;
+      }
+
       const push = elGitPushCheck ? elGitPushCheck.checked : true;
       const message = (elGitMessage?.value || '').trim() || 'content: update site content via admin';
 
@@ -2904,10 +3652,12 @@ const initialPosts = initialEntries.map((entry) => ({
     if (!keydownBound) {
       keydownBound = true;
       window.addEventListener('keydown', (e) => {
+        if (!document.querySelector('[data-admin-root]')) return;
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-          if (!document.querySelector('[data-admin-root]')) return;
           e.preventDefault();
           savers[activeTab]?.();
+        } else if (e.key === 'Escape' && root.classList.contains('is-blog-focus')) {
+          blogExitFocus?.();
         }
       });
     }

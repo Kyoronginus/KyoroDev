@@ -53,7 +53,7 @@ html:not([data-lang='ja']) [data-lang-only='ja'] {
 }
 
 section[id] {
-  scroll-margin-top: 80px;
+  scroll-margin-top: calc(var(--navbar-height) + 12px);
 }
 
 #home {
@@ -381,6 +381,21 @@ a {
 
   .nav-links a {
     font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --navbar-height: 92px;
+  }
+
+  .navbar {
+    padding: 10px var(--content-padding-x) 8px;
+  }
+
+  .nav-links a {
+    font-size: 0.74rem;
+    padding: 4px 2px;
   }
 }
 

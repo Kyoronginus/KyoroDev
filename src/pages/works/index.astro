@@ -76,6 +76,9 @@ const gameCount = countForCategory('game');
           work.summary,
           work.summaryJa || '',
           ...work.description,
+          ...(work.descriptionJa || []),
+          ...work.highlights,
+          ...(work.highlightsJa || []),
           ...work.stack,
         ]
           .join(' ')
@@ -171,9 +174,14 @@ const gameCount = countForCategory('game');
     </div>
 
     <div class="archive-empty is-hidden" id="works-archive-empty">
-      <span data-lang-only="en">No projects match the current filter.</span>
-      <span data-lang-only="ja">当てはまる制作物が見つかりませんでした。</span>
+      <p class="archive-empty-msg">
+        <span data-lang-only="en">No projects match the current filter.</span>
+        <span data-lang-only="ja">当てはまる制作物が見つかりませんでした。</span>
+      </p>
+      <button type="button" class="badge-btn" id="works-archive-reset">RESET FILTERS</button>
     </div>
+
+    <div class="archive-status-line" id="works-archive-status"></div>
 
     <footer class="footer">
       <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
@@ -458,6 +466,19 @@ const gameCount = countForCategory('game');
     color: var(--text-muted);
     border: 1px dashed var(--border);
     background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .archive-empty-msg {
+    margin: 0;
+  }
+
+  .archive-status-line {
+    font-size: 0.78rem;
+    color: var(--text-dim);
   }
 
   .is-hidden {
@@ -525,11 +546,23 @@ const gameCount = countForCategory('game');
     const rows = Array.from(root.querySelectorAll<HTMLElement>('.work-row'));
     const searchInput = document.getElementById('works-archive-search') as HTMLInputElement | null;
     const emptyEl = document.getElementById('works-archive-empty');
+    const resetBtn = document.getElementById('works-archive-reset');
+    const statusEl = document.getElementById('works-archive-status');
 
     const params = new URLSearchParams(window.location.search);
     const initialCat = params.get('category');
     let activeCategory =
       initialCat === 'web' || initialCat === 'app' || initialCat === 'game' ? initialCat : 'all';
+
+    const syncUrl = () => {
+      const nextUrl = new URL(window.location.href);
+      if (activeCategory === 'all') {
+        nextUrl.searchParams.delete('category');
+      } else {
+        nextUrl.searchParams.set('category', activeCategory);
+      }
+      window.history.replaceState({}, '', nextUrl.toString());
+    };
 
     const applyFilters = () => {
       const query = (searchInput?.value || '').trim().toLowerCase();
@@ -550,21 +583,25 @@ const gameCount = countForCategory('game');
       });
 
       emptyEl?.classList.toggle('is-hidden', visibleCount > 0);
+      if (statusEl) {
+        statusEl.textContent = `Showing ${visibleCount} of ${rows.length} works`;
+      }
     };
 
     filterBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         activeCategory = btn.dataset.archiveFilter || 'all';
         applyFilters();
-
-        const nextUrl = new URL(window.location.href);
-        if (activeCategory === 'all') {
-          nextUrl.searchParams.delete('category');
-        } else {
-          nextUrl.searchParams.set('category', activeCategory);
-        }
-        window.history.replaceState({}, '', nextUrl.toString());
+        syncUrl();
       });
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      activeCategory = 'all';
+      if (searchInput) searchInput.value = '';
+      applyFilters();
+      syncUrl();
+      searchInput?.focus();
     });
 
     searchInput?.addEventListener('input', applyFilters);

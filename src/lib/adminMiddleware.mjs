@@ -59,6 +59,23 @@ const MIME_TO_EXT = {
   'audio/mp4': '.m4a',
 };
 
+const EXT_TO_MIME = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+  '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+};
+
 function isLocalRequest(remoteAddress) {
   return (
     remoteAddress === '127.0.0.1' ||
@@ -133,20 +150,30 @@ function readRawBody(req, maxBytes = MAX_MEDIA_BYTES) {
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
+    let settled = false;
     req.on('data', (chunk) => {
+      if (settled) return;
       raw += chunk;
       if (raw.length > 4 * 1024 * 1024) {
+        settled = true;
         reject(new Error('Payload too large'));
+        req.destroy();
       }
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
       try {
         resolve(raw ? JSON.parse(raw) : {});
       } catch (err) {
         reject(err);
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
 }
 
@@ -165,10 +192,57 @@ async function writeJsonFile(filePath, data) {
 }
 
 function unescapeYamlScalar(raw) {
-  return raw
-    .replace(/^["']|["']$/g, '')
-    .replace(/\\"/g, '"')
-    .replace(/\\\\/g, '\\');
+  const trimmed = String(raw || '').trim();
+  const unquoted =
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+      ? trimmed.slice(1, -1)
+      : trimmed;
+  return unquoted.replace(/\\([\\"])/g, '$1');
+}
+
+function parseYamlInlineArray(raw) {
+  const inner = String(raw || '').trim().replace(/^\[|\]$/g, '').trim();
+  if (!inner) return [];
+  const items = [];
+  let buf = '';
+  let quote = '';
+  let escaped = false;
+
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (escaped) {
+      buf += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && quote) {
+      buf += ch;
+      escaped = true;
+      continue;
+    }
+    if (quote) {
+      buf += ch;
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      buf += ch;
+      continue;
+    }
+    if (ch === ',') {
+      const cleaned = unescapeYamlScalar(buf);
+      if (cleaned) items.push(cleaned);
+      buf = '';
+      continue;
+    }
+    buf += ch;
+  }
+
+  const tail = unescapeYamlScalar(buf);
+  if (tail) items.push(tail);
+  return items;
 }
 
 function parseFrontmatterFile(raw, slug) {
@@ -206,13 +280,7 @@ function parseFrontmatterFile(raw, slug) {
     } else if (key === 'draft') {
       meta.draft = val === 'true';
     } else if (key === 'tags') {
-      const inner = val.replace(/^\[|\]$/g, '').trim();
-      meta.tags = inner
-        ? inner
-            .split(',')
-            .map((t) => unescapeYamlScalar(t.trim()))
-            .filter(Boolean)
-        : [];
+      meta.tags = parseYamlInlineArray(val);
     }
   }
 
@@ -220,12 +288,20 @@ function parseFrontmatterFile(raw, slug) {
 }
 
 function serializeFrontmatterFile(data) {
-  const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const esc = (s) =>
+    String(s || '')
+      .replace(/[\r\n]+/g, ' ')
+      .trim()
+      .replace(/\\/g, '\\\\')
+      .replace(/"/g, '\\"');
   const tags = Array.isArray(data.tags)
-    ? data.tags.map((t) => `"${esc(t.trim())}"`).filter((t) => t !== '""')
+    ? data.tags
+        .map((t) => esc(t))
+        .filter(Boolean)
+        .map((t) => `"${t}"`)
     : [];
 
-  const cover = String(data.cover || '').trim();
+  const cover = String(data.cover || '').replace(/[\r\n]+/g, '').trim();
   const lines = [
     '---',
     `title: "${esc(data.title || data.slug)}"`,
@@ -297,6 +373,12 @@ function registerJsonCollectionEndpoint(server, route, filePath, itemKey, normal
         }
 
         const originalId = String(payload.originalId || '').trim().toLowerCase();
+        if ((!originalId || originalId !== id) && list.some((entry) => entry.id === id)) {
+          return sendJson(res, 409, {
+            error: `An item with ID "${id}" already exists. Choose a different ID.`,
+          });
+        }
+
         const existingIdx = list.findIndex((entry) => entry.id === (originalId || id));
         const nextList = [...list];
 
@@ -568,6 +650,47 @@ export function localAdminPlugin() {
   return {
     name: 'kyorodev-local-admin',
     configureServer(server) {
+      // 0. Immediate dev-server static serving for newly uploaded blog/project media
+      // Avoids Vite public-dir watcher delay (200-300ms 404 right after upload in /admin)
+      const registerImmediateMediaServe = (urlPrefix, rootDir) => {
+        server.middlewares.use(urlPrefix, async (req, res, next) => {
+          if ((req.method !== 'GET' && req.method !== 'HEAD') || req.headers.range) {
+            return next();
+          }
+          try {
+            const url = new URL(req.url || '/', 'http://localhost');
+            const rawName = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
+            const name = path.basename(rawName);
+            const ext = path.extname(name).toLowerCase();
+            const mime = EXT_TO_MIME[ext];
+            if (
+              !rawName ||
+              rawName !== name ||
+              rawName.includes('/') ||
+              rawName.includes('\\') ||
+              rawName.includes('..') ||
+              !mime
+            ) {
+              return next();
+            }
+            const filePath = path.join(rootDir, name);
+            const data = await fs.readFile(filePath).catch(() => null);
+            if (!data) return next();
+            res.statusCode = 200;
+            res.setHeader('Content-Type', mime);
+            res.setHeader('Content-Length', String(data.length));
+            res.setHeader('Cache-Control', 'no-store');
+            if (req.method === 'HEAD') return res.end();
+            return res.end(data);
+          } catch {
+            return next();
+          }
+        });
+      };
+
+      registerImmediateMediaServe('/assets/blog', BLOG_MEDIA_DIR);
+      registerImmediateMediaServe('/assets/projects', PROJECTS_MEDIA_DIR);
+
       // 1. Blog Markdown CRUD
       server.middlewares.use('/__blog-api/posts', async (req, res, next) => {
         if (!isLocalRequest(req.socket?.remoteAddress)) {
@@ -600,11 +723,21 @@ export function localAdminPlugin() {
               });
             }
 
+            const originalSlug = String(payload.originalSlug || '').trim().toLowerCase();
             const targetPath = path.join(BLOG_DIR, `${slug}.md`);
+
+            if ((!originalSlug || originalSlug !== slug) && !payload.overwrite) {
+              const exists = await fs.access(targetPath).then(() => true).catch(() => false);
+              if (exists) {
+                return sendJson(res, 409, {
+                  error: `A post with slug "${slug}" already exists. Choose a different slug.`,
+                });
+              }
+            }
+
             const content = serializeFrontmatterFile({ ...payload, slug });
             await fs.writeFile(targetPath, content, 'utf8');
 
-            const originalSlug = String(payload.originalSlug || '').trim().toLowerCase();
             if (originalSlug && originalSlug !== slug && SLUG_RE.test(originalSlug)) {
               await fs.unlink(path.join(BLOG_DIR, `${originalSlug}.md`)).catch(() => {});
             }
@@ -622,7 +755,14 @@ export function localAdminPlugin() {
             if (!SLUG_RE.test(slug)) {
               return sendJson(res, 400, { error: 'Invalid slug' });
             }
-            await fs.unlink(path.join(BLOG_DIR, `${slug}.md`));
+            try {
+              await fs.unlink(path.join(BLOG_DIR, `${slug}.md`));
+            } catch (err) {
+              if (err?.code === 'ENOENT') {
+                return sendJson(res, 404, { error: `Post "${slug}" not found.` });
+              }
+              throw err;
+            }
             return sendJson(res, 200, { ok: true, deleted: slug });
           }
 
@@ -700,7 +840,14 @@ export function localAdminPlugin() {
             ) {
               return sendJson(res, 400, { error: 'Invalid media filename' });
             }
-            await fs.unlink(path.join(BLOG_MEDIA_DIR, name));
+            try {
+              await fs.unlink(path.join(BLOG_MEDIA_DIR, name));
+            } catch (err) {
+              if (err?.code === 'ENOENT') {
+                return sendJson(res, 404, { error: `Media file "${name}" not found.` });
+              }
+              throw err;
+            }
             return sendJson(res, 200, { ok: true, deleted: name });
           }
 
@@ -797,7 +944,14 @@ export function localAdminPlugin() {
             }
 
             const targetPath = path.join(PROJECTS_MEDIA_DIR, name);
-            await fs.unlink(targetPath);
+            try {
+              await fs.unlink(targetPath);
+            } catch (err) {
+              if (err?.code === 'ENOENT') {
+                return sendJson(res, 404, { error: `Project image "${name}" not found.` });
+              }
+              throw err;
+            }
             return sendJson(res, 200, { ok: true, deleted: name });
           }
 

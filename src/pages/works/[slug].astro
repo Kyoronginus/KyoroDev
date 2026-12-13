@@ -224,6 +224,7 @@ const { project, prevProject, nextProject } = Astro.props;
     object-fit: contain;
     display: block;
     margin: 0 auto;
+    cursor: zoom-in;
   }
 
   .project-details-panel {
@@ -332,7 +333,7 @@ const { project, prevProject, nextProject } = Astro.props;
 
   .gallery-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
     gap: 16px;
   }
 
@@ -343,6 +344,11 @@ const { project, prevProject, nextProject } = Astro.props;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: border-color 0.2s ease;
+  }
+
+  .gallery-frame:hover {
+    border-color: var(--accent);
   }
 
   .gallery-frame img {
@@ -351,6 +357,7 @@ const { project, prevProject, nextProject } = Astro.props;
     max-width: 100%;
     object-fit: contain;
     display: block;
+    cursor: zoom-in;
   }
 
   .project-pagination {
@@ -447,4 +454,92 @@ const { project, prevProject, nextProject } = Astro.props;
       align-items: flex-start;
     }
   }
+
+  :global(.work-lightbox) {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(10, 10, 12, 0.92);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    cursor: zoom-out;
+  }
+
+  :global(.work-lightbox img) {
+    max-width: min(94vw, 1360px);
+    max-height: 84vh;
+    object-fit: contain;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  :global(.work-lightbox-caption) {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    max-width: 80ch;
+    text-align: center;
+  }
 </style>
+
+<script>
+  function initWorkLightbox() {
+    const main = document.querySelector<HTMLElement>('.detail-main');
+    if (!main || main.dataset.lbBound === '1') return;
+    main.dataset.lbBound = '1';
+
+    const open = (src: string, alt: string) => {
+      document.querySelector('.work-lightbox')?.remove();
+      const overlay = document.createElement('div');
+      overlay.className = 'work-lightbox';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', alt || 'Expanded preview');
+
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = alt;
+      overlay.appendChild(img);
+
+      if (alt) {
+        const cap = document.createElement('div');
+        cap.className = 'work-lightbox-caption';
+        cap.textContent = alt;
+        overlay.appendChild(cap);
+      }
+
+      const close = () => {
+        overlay.remove();
+        document.removeEventListener('keydown', onKey);
+        document.removeEventListener('astro:before-swap', close);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') close();
+      };
+      overlay.addEventListener('click', close);
+      document.addEventListener('keydown', onKey);
+      document.addEventListener('astro:before-swap', close);
+      document.body.appendChild(overlay);
+    };
+
+    main
+      .querySelectorAll<HTMLImageElement>('.detail-project-image, .gallery-frame img')
+      .forEach((img) => {
+        img.addEventListener('click', () => {
+          if (img.src) open(img.src, img.alt || '');
+        });
+      });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWorkLightbox, { once: true });
+  } else {
+    initWorkLightbox();
+  }
+  document.addEventListener('astro:page-load', initWorkLightbox);
+</script>

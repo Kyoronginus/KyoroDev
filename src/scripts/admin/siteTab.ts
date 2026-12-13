@@ -92,6 +92,7 @@ export function initSiteTab(
   const setDirty = (dirty: boolean) => {
     formDirty = dirty;
     elDirtyPill?.classList.toggle('is-hidden', !dirty);
+    ctx.onDirtyChange?.();
   };
 
   const syncMiniThumb = (input: HTMLInputElement | null, thumb: HTMLElement | null, fallbackLabel = 'NONE') => {
@@ -180,7 +181,7 @@ export function initSiteTab(
         </select>
         <input type="text" data-feed-field="label" placeholder="Label" value="${escapeHtml(feed.label)}" />
         <input type="text" data-feed-field="shortTag" placeholder="Tag (ZN)" value="${escapeHtml(feed.shortTag)}" maxlength="4" />
-        <input type="text" data-feed-field="feedUrl" placeholder="RSS / Atom URL (empty = sample fallback)" value="${escapeHtml(feed.feedUrl || '')}" />
+        <input type="text" data-feed-field="feedUrl" placeholder="RSS / Atom URL (leave empty to disable fetch)" value="${escapeHtml(feed.feedUrl || '')}" />
         <input type="text" data-feed-field="profileUrl" placeholder="Profile URL" value="${escapeHtml(feed.profileUrl)}" />
       `;
 
@@ -214,7 +215,7 @@ export function initSiteTab(
       testBtn.addEventListener('click', async () => {
         const url = feeds[idx].feedUrl || '';
         if (!url) {
-          statusLine.textContent = 'No RSS/Atom URL set — using sample fallback posts.';
+          statusLine.textContent = 'No RSS/Atom URL set — feed fetch disabled (only profile link shown).';
           statusLine.className = 'pane-hint';
           return;
         }

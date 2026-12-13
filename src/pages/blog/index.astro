@@ -138,9 +138,14 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
     </div>
 
     <div class="archive-empty is-hidden" id="blog-archive-empty">
-      <span data-lang-only="en">No posts match the current filter.</span>
-      <span data-lang-only="ja">当てはまる記事が見つかりませんでした。</span>
+      <p class="archive-empty-msg">
+        <span data-lang-only="en">No posts match the current filter.</span>
+        <span data-lang-only="ja">当てはまる記事が見つかりませんでした。</span>
+      </p>
+      <button type="button" class="badge-btn" id="blog-archive-reset">RESET FILTERS</button>
     </div>
+
+    <div class="archive-status-line" id="blog-archive-status"></div>
 
     <footer class="footer">
       <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
@@ -435,6 +440,19 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
     color: var(--text-muted);
     border: 1px dashed var(--border);
     background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .archive-empty-msg {
+    margin: 0;
+  }
+
+  .archive-status-line {
+    font-size: 0.78rem;
+    color: var(--text-dim);
   }
 
   .is-hidden {
@@ -470,11 +488,23 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
     const items = Array.from(root.querySelectorAll<HTMLElement>('.archive-item'));
     const searchInput = document.getElementById('blog-archive-search') as HTMLInputElement | null;
     const emptyEl = document.getElementById('blog-archive-empty');
+    const resetBtn = document.getElementById('blog-archive-reset');
+    const statusEl = document.getElementById('blog-archive-status');
 
     const params = new URLSearchParams(window.location.search);
     const initialCat = params.get('category');
     let activeCategory =
       initialCat === 'local' || initialCat === 'external' ? initialCat : 'all';
+
+    const syncUrl = () => {
+      const nextUrl = new URL(window.location.href);
+      if (activeCategory === 'all') {
+        nextUrl.searchParams.delete('category');
+      } else {
+        nextUrl.searchParams.set('category', activeCategory);
+      }
+      window.history.replaceState({}, '', nextUrl.toString());
+    };
 
     const applyFilters = () => {
       const query = (searchInput?.value || '').trim().toLowerCase();
@@ -497,13 +527,25 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
       });
 
       emptyEl?.classList.toggle('is-hidden', visibleCount > 0);
+      if (statusEl) {
+        statusEl.textContent = `Showing ${visibleCount} of ${items.length} posts`;
+      }
     };
 
     filterBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         activeCategory = btn.dataset.archiveFilter || 'all';
         applyFilters();
+        syncUrl();
       });
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      activeCategory = 'all';
+      if (searchInput) searchInput.value = '';
+      applyFilters();
+      syncUrl();
+      searchInput?.focus();
     });
 
     searchInput?.addEventListener('input', applyFilters);

@@ -71,9 +71,16 @@ const venueTabs = [
           pub.venue,
           pub.venueFull,
           pub.publisher,
+          pub.role,
+          pub.roleJa || '',
+          pub.doi || '',
           pub.summary,
+          pub.summaryJa || '',
           ...pub.tags,
           ...pub.abstract,
+          ...(pub.abstractJa || []),
+          ...pub.highlights,
+          ...(pub.highlightsJa || []),
         ]
           .join(' ')
           .toLowerCase();
@@ -133,9 +140,14 @@ const venueTabs = [
     </div>
 
     <div class="archive-empty is-hidden" id="pub-archive-empty">
-      <span data-lang-only="en">No publications match the current filter.</span>
-      <span data-lang-only="ja">当てはまる論文が見つかりませんでした。</span>
+      <p class="archive-empty-msg">
+        <span data-lang-only="en">No publications match the current filter.</span>
+        <span data-lang-only="ja">当てはまる論文が見つかりませんでした。</span>
+      </p>
+      <button type="button" class="badge-btn" id="pub-archive-reset">RESET FILTERS</button>
     </div>
+
+    <div class="archive-status-line" id="pub-archive-status"></div>
 
     <footer class="footer">
       <p class="copyright">© 2026 Kyoronginus. All rights reserved.</p>
@@ -401,6 +413,19 @@ const venueTabs = [
     color: var(--text-muted);
     border: 1px dashed var(--border);
     background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .archive-empty-msg {
+    margin: 0;
+  }
+
+  .archive-status-line {
+    font-size: 0.78rem;
+    color: var(--text-dim);
   }
 
   .is-hidden {
@@ -427,8 +452,22 @@ const venueTabs = [
     const cards = Array.from(root.querySelectorAll<HTMLElement>('.pub-card'));
     const searchInput = document.getElementById('pub-archive-search') as HTMLInputElement | null;
     const emptyEl = document.getElementById('pub-archive-empty');
+    const resetBtn = document.getElementById('pub-archive-reset');
+    const statusEl = document.getElementById('pub-archive-status');
 
-    let activeVenue = 'all';
+    const validVenues = new Set(filterBtns.map((b) => b.dataset.archiveFilter || 'all'));
+    const initialVenue = new URLSearchParams(window.location.search).get('venue') || 'all';
+    let activeVenue = validVenues.has(initialVenue) ? initialVenue : 'all';
+
+    const syncUrl = () => {
+      const nextUrl = new URL(window.location.href);
+      if (activeVenue === 'all') {
+        nextUrl.searchParams.delete('venue');
+      } else {
+        nextUrl.searchParams.set('venue', activeVenue);
+      }
+      window.history.replaceState({}, '', nextUrl.toString());
+    };
 
     const applyFilters = () => {
       const query = (searchInput?.value || '').trim().toLowerCase();
@@ -449,13 +488,25 @@ const venueTabs = [
       });
 
       emptyEl?.classList.toggle('is-hidden', visibleCount > 0);
+      if (statusEl) {
+        statusEl.textContent = `Showing ${visibleCount} of ${cards.length} publications`;
+      }
     };
 
     filterBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         activeVenue = btn.dataset.archiveFilter || 'all';
         applyFilters();
+        syncUrl();
       });
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      activeVenue = 'all';
+      if (searchInput) searchInput.value = '';
+      applyFilters();
+      syncUrl();
+      searchInput?.focus();
     });
 
     searchInput?.addEventListener('input', applyFilters);
