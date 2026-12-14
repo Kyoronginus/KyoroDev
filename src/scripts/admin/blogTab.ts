@@ -608,7 +608,6 @@ export function initBlogTab(
     if (elPreviewMeta) {
       elPreviewMeta.innerHTML = `
         <span>${escapeHtml(dateStr)}</span>
-        <span class="preview-pill">LOCAL</span>
         <span>${escapeHtml(readTime)}</span>
         ${elDraft.checked ? '<span class="preview-pill is-draft">DRAFT</span>' : ''}
       `;

@@ -31,7 +31,7 @@ const isDefaultOgImage = image === DEFAULT_OG_IMAGE;
 ---
 
 <!doctype html>
-<html lang="en" data-lang="en">
+<html lang="ja" data-lang="ja">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -73,7 +73,7 @@ const isDefaultOgImage = image === DEFAULT_OG_IMAGE;
     <script is:inline>
       try {
         var saved = localStorage.getItem('kyorodev_lang');
-        var lang = saved === 'ja' ? 'ja' : 'en';
+        var lang = saved === 'en' ? 'en' : 'ja';
         document.documentElement.dataset.lang = lang;
         document.documentElement.lang = lang;
       } catch (e) {}

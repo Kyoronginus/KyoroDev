@@ -71,15 +71,19 @@ const countFor = (id: BlogCategory) => {
               decoding="async"
             />
           ) : (
-            <div class={`blog-thumb-placeholder ${!post.isExternal ? 'is-local' : ''}`}>
-              <span class="blog-thumb-icon">{post.shortTag}</span>
+            <div class="blog-thumb-placeholder">
+              <img
+                src="/assets/icondev.webp"
+                alt=""
+                class="blog-thumb-fallback-img"
+                width="64"
+                height="44"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
           )}
         </div>
-
-        <span class={`blog-source-tag ${!post.isExternal ? 'is-local' : ''}`}>
-          {post.sourceLabel}
-        </span>
 
         <span
           class="blog-title"
@@ -164,43 +168,18 @@ const countFor = (id: BlogCategory) => {
   .blog-thumb-placeholder {
     width: 100%;
     height: 100%;
-    background: var(--surface);
+    padding: 3px;
+    background: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .blog-thumb-placeholder.is-local {
-    background: rgba(55, 193, 62, 0.12);
-  }
-
-  .blog-thumb-icon {
-    font-size: 0.78rem;
-    font-weight: bold;
-    color: var(--text-muted);
-    letter-spacing: 0.06em;
-  }
-
-  .blog-thumb-placeholder.is-local .blog-thumb-icon {
-    color: var(--accent);
-  }
-
-  .blog-source-tag {
-    width: 66px;
-    flex-shrink: 0;
-    text-align: center;
-    font-size: 0.72rem;
-    font-weight: bold;
-    letter-spacing: 0.05em;
-    padding: 2px 6px;
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    background: var(--surface);
-  }
-
-  .blog-source-tag.is-local {
-    border-color: var(--accent);
-    color: var(--accent);
+  .blog-thumb-fallback-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
 
   .blog-title {

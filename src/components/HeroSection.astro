@@ -199,7 +199,7 @@ const heroBgWord = (siteConfig.heroBgWord ?? 'PORTFOLIO').trim().toUpperCase();
     display: flex;
     align-items: center;
     justify-content: center;
-    padding-bottom: clamp(148px, 23vh, 224px);
+    padding-bottom: clamp(190px, 28vh, 276px);
     font-family: 'DotGothic16', sans-serif;
     font-weight: bold;
     font-size: clamp(2.9rem, 9.8vw, 9.4rem);
@@ -583,7 +583,7 @@ const heroBgWord = (siteConfig.heroBgWord ?? 'PORTFOLIO').trim().toUpperCase();
 
     .hero-bg-word {
       font-size: clamp(2.6rem, 8.8vw, 7.2rem);
-      padding-bottom: clamp(118px, 21vh, 168px);
+      padding-bottom: clamp(150px, 26vh, 210px);
     }
 
     .win-profile {
@@ -614,7 +614,7 @@ const heroBgWord = (siteConfig.heroBgWord ?? 'PORTFOLIO').trim().toUpperCase();
     }
   }
 
-  @media (max-width: 960px) {
+  @media (max-width: 960px) and (min-width: 721px) {
     .hero-scroll-cue {
       display: none;
     }
@@ -638,75 +638,80 @@ const heroBgWord = (siteConfig.heroBgWord ?? 'PORTFOLIO').trim().toUpperCase();
     }
   }
 
-  /* Mobile: compact stacked composition without forced full-viewport gap */
+  /* Mobile: full-screen hero with scattered perimeter windows matching desktop rhythm */
   @media (max-width: 720px) {
     .hero-stage {
-      height: auto;
-      min-height: 0;
-      padding: 8px 0 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .hero-visual-layer {
-      position: relative;
-      inset: auto;
-      width: 100%;
-      height: clamp(190px, 30svh, 240px);
+      height: calc(100svh - var(--navbar-height));
+      min-height: 540px;
     }
 
     .hero-bg-word {
-      font-size: clamp(1.95rem, 10.4vw, 3.3rem);
-      padding-bottom: clamp(78px, 13svh, 104px);
-    }
-
-    .hero-hud {
-      height: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      pointer-events: auto;
-    }
-
-    .hero-scatter-group {
-      position: static;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      pointer-events: auto;
-    }
-
-    .scatter-win {
-      position: static;
-      top: auto;
-      right: auto;
-      bottom: auto;
-      left: auto;
-      width: 100%;
+      font-size: clamp(1.85rem, 10.6vw, 3.6rem);
+      padding-bottom: clamp(160px, 30svh, 265px);
     }
 
     .win-bar {
-      height: 24px;
+      height: 22px;
       padding: 0 6px;
-      font-size: 0.62rem;
+      font-size: 0.6rem;
+      letter-spacing: 0.04em;
     }
 
-    .win-index {
-      display: none;
+    .win-title {
+      gap: 4px;
     }
 
-    .win-profile .win-frame,
-    .win-works .win-frame,
-    .win-blog .win-frame {
-      aspect-ratio: 4 / 3;
+    .win-img-contain {
+      padding: 5px;
+    }
+
+    .win-profile {
+      top: clamp(38px, 6.5svh, 72px);
+      left: clamp(2px, 1.5vw, 14px);
+      width: clamp(98px, 28vw, 138px);
+    }
+
+    .win-works {
+      top: clamp(10px, 2svh, 26px);
+      right: clamp(2px, 2.5vw, 22px);
+      width: clamp(128px, 39vw, 178px);
+    }
+
+    .win-blog {
+      bottom: clamp(94px, 16svh, 148px);
+      right: clamp(2px, 1.5vw, 16px);
+      width: clamp(126px, 37vw, 170px);
     }
 
     .hero-corner-meta {
-      position: static;
-      left: auto;
-      bottom: auto;
-      max-width: 100%;
+      bottom: clamp(28px, 4.6svh, 46px);
+      max-width: min(56%, 248px);
+      gap: 6px;
+    }
+
+    .corner-title {
+      font-size: 0.86rem;
+    }
+
+    .corner-note {
+      font-size: 0.7rem;
+      line-height: 1.45;
+    }
+
+    .corner-link-btn {
+      padding: 4px 9px;
+      font-size: 0.72rem;
+    }
+
+    .hero-scroll-cue {
+      bottom: 6px;
+      font-size: 0.62rem;
+    }
+  }
+
+  @media (max-height: 580px) and (max-width: 720px) {
+    .hero-scroll-cue {
+      display: none;
     }
   }
 </style>

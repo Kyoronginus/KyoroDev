@@ -153,6 +153,7 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   min-height: var(--navbar-height);
   padding: 16px var(--content-padding-x);
   position: sticky;
@@ -176,6 +177,7 @@ a {
   display: flex;
   align-items: center;
   gap: 20px;
+  min-width: 0;
 }
 
 .nav-links a {
@@ -186,6 +188,7 @@ a {
   font-size: 0.9rem;
   letter-spacing: 0.05em;
   padding: 4px 0;
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
 
@@ -375,27 +378,34 @@ a {
 }
 
 @media (max-width: 640px) {
-  .nav-links {
+  .navbar {
     gap: 8px;
   }
 
+  .nav-links {
+    gap: clamp(6px, 1.8vw, 10px);
+  }
+
   .nav-links a {
-    font-size: 0.72rem;
+    font-size: clamp(0.64rem, 2.85vw, 0.76rem);
+    letter-spacing: 0.03em;
   }
 }
 
-@media (max-width: 520px) {
-  :root {
-    --navbar-height: 92px;
+@media (max-width: 480px) {
+  .nav-links a {
+    letter-spacing: 0.02em;
   }
+}
 
-  .navbar {
-    padding: 10px var(--content-padding-x) 8px;
+@media (max-width: 350px) {
+  .nav-links {
+    gap: 4px;
   }
 
   .nav-links a {
-    font-size: 0.74rem;
-    padding: 4px 2px;
+    font-size: 0.59rem;
+    letter-spacing: 0.01em;
   }
 }
 

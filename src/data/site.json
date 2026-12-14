@@ -17,8 +17,8 @@
   "heroWord": "KYORO.DEV",
   "heroSubtitle": "Developer Portfolio",
   "heroNoteEn": [
-    "Personal engineering site of Kyoronginus.",
-    "Creative tools, WebGL, and web builds."
+    "Kyoronginus' development page.",
+    "Showcasing the things I've built."
   ],
   "heroNoteJa": [
     "Kyoronginusの開発ページです。",
@@ -45,22 +45,23 @@
     "50% Computer Science, 50% Artist. But master of none"
   ],
   "profileMottoJa": [
-  "50% Computer Science, 50% Artist. But master of none"
+    "50% Computer Science, 50% Artist. But master of none"
   ],
   "aboutIntroEn": [
-    "Hi, I'm Kyoronginus (きょろ). This is my dev personal website — the engineering counterpart to kyoronginus.com.",
-    "I build tools, web experiments, and creative software when I feel like it — mostly where illustration workflows meet coding, shaders, and desktop apps. Quick notes:"
+    "Hi, I'm Kyoronginus. This site brings together my development projects.",
+    "I build desktop apps, iOS apps, web projects, and more whenever I feel like it. A quick intro:"
   ],
   "aboutIntroJa": [
     "Kyoronginusです。このサイトには開発まわりのものをまとめています。",
     "デスクトップアプリやiOSアプリ、WEBなどを気が向いた時に作っています。ざっくり自己紹介："
   ],
   "aboutFactsEn": [
-    "Japanese-Indonesian. Born in Japan, currently living in Indonesia.",
+    "I'm half Japanese and half Indonesian—born in Japan and currently living in Indonesia. I plan to move back to Japan once I graduate, so I'd be happy to make new friends.",
+    "I'm an undergraduate in Computer Science majoring in Data Science, though I've ended up building software often enough that I'm leaning more toward software engineering...",
+    "My hobby is drawing.",
     "Japanese is my native language, and I also speak Indonesian and English.",
-    "Everyone calls me Kyoro, and you can call me the same.",
-    "Night owl — most code and side projects happen late at night.",
-    "Mainly writing TypeScript, Rust (Tauri / Axum), Astro, and Three.js / WebGL."
+    "People usually call me Kyoro, so feel free to call me that too.",
+    "I mostly write JS/TS and Swift—still learning a lot."
   ],
   "aboutFactsJa": [
     "日本とインドネシアのハーフです。日本生まれ、現在はインドネシア在住。大学卒業を機に日本へ戻る予定なので、お友達になってくれるとうれしいです。",
@@ -71,10 +72,10 @@
     "よく書くのは JS/TS, Swift あたり。まだまだ勉強中です。"
   ],
   "contactIntroEn": [
-    "Feel free to reach out by email or via any of the links below if you want to chat about tools, WebGL experiments, or engineering work."
+    "If you have any development-related inquiries or want to get in touch, feel free to reach out at the email address below."
   ],
   "contactIntroJa": [
-    "開発まわりの相談など何かありましたら、以下のメールアドレス宛から気軽に連絡ください。"
+    "開発まわりの相談など何かありましたら、以下のメールアドレス宛から気軽にご連絡ください。"
   ],
   "externalFeeds": [
     {

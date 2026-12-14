@@ -1,12 +1,12 @@
 ---
 title: "Extracting embedded SQLite thumbnails from .clip files in Oekakusa"
-date: "2026-04-18"
+date: "2026-12-12"
 summary: "How Oekakusa watches Clip Studio Paint saves in Rust/Tauri and pulls preview frames without launching the editor."
 tags: ["Rust", "Tauri", "Reverse engineering", "SQLite"]
 readTime: "5 min"
 ---
 
-When building [Oekakusa](https://oekakusa.web.app/), the core constraint was simple: tracking illustration sessions should never slow down saving a large canvas in Clip Studio Paint.
+When building Oekakusa, the core constraint was simple: tracking illustration sessions should never slow down saving a large canvas in Clip Studio Paint.
 
 Instead of asking artists to export PNG snapshots manually after every work session, Oekakusa watches target directories from a Rust Tauri background worker using the `notify` crate, debounces rapid write bursts, and reads the `.clip` binary directly.
 

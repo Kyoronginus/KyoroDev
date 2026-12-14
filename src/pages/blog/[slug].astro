@@ -31,7 +31,6 @@ const { Content } = await render(post);
       <header class="post-header">
         <div class="post-row-meta">
           <span class="post-date">{post.data.date.replaceAll('-', '.')}</span>
-          <span class="post-source-badge">LOCAL</span>
           <span class="post-readtime">{post.data.readTime}</span>
         </div>
         <h1 class="post-title" transition:name={`blog-title-${post.id}`}>
@@ -149,15 +148,6 @@ const { Content } = await render(post);
     font-size: 0.88rem;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
-  }
-
-  .post-source-badge {
-    padding: 2px 8px;
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    font-size: 0.72rem;
-    font-weight: bold;
-    letter-spacing: 0.05em;
   }
 
   .post-readtime {

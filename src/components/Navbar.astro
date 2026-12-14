@@ -42,16 +42,20 @@ const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
       class="lang-toggle"
       data-lang-toggle
       aria-label="Switch language (EN / JP)"
-      aria-pressed="false"
+      aria-pressed="true"
     >
-      <span class="lang-opt is-active" data-lang-opt="en">EN</span>
+      <span class="lang-opt" data-lang-opt="en">EN</span>
       <span class="lang-sep" aria-hidden="true">/</span>
-      <span class="lang-opt" data-lang-opt="ja">JP</span>
+      <span class="lang-opt is-active" data-lang-opt="ja">JP</span>
     </button>
   </div>
 </nav>
 
 <style>
+  .logo {
+    flex-shrink: 0;
+  }
+
   .logo-title {
     display: flex;
     align-items: center;
@@ -145,38 +149,43 @@ const effectiveLogoHref = logoHref || (isHome ? '#home' : '/#home');
 
   @media (max-width: 640px) {
     .wordmark-main {
-      font-size: 1.05rem;
+      font-size: clamp(0.84rem, 3.8vw, 1.05rem);
     }
+
     .wordmark-sub {
-      font-size: 0.56rem;
+      font-size: clamp(0.48rem, 2.1vw, 0.56rem);
     }
+
     .nav-right {
-      gap: 8px;
+      gap: clamp(6px, 1.8vw, 10px);
     }
   }
 
-  @media (max-width: 520px) {
-    .navbar {
-      flex-wrap: wrap;
-      row-gap: 8px;
+  @media (max-width: 480px) {
+    .lang-toggle {
+      padding: 2px 5px;
+      font-size: clamp(0.58rem, 2.5vw, 0.66rem);
+      gap: 2px;
+      letter-spacing: 0.03em;
+    }
+  }
+
+  @media (max-width: 350px) {
+    .wordmark-main {
+      font-size: 0.78rem;
+    }
+
+    .wordmark-sub {
+      font-size: 0.45rem;
     }
 
     .nav-right {
-      display: contents;
+      gap: 4px;
     }
 
     .lang-toggle {
-      order: 2;
-      margin-left: auto;
-    }
-
-    .nav-links {
-      order: 3;
-      width: 100%;
-      justify-content: space-between;
-      gap: 6px;
-      padding-top: 6px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 2px 4px;
+      font-size: 0.56rem;
     }
   }
 </style>

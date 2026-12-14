@@ -124,7 +124,7 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
     scene.environment = envTarget.texture;
   }
 
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 120);
   camera.position.set(0, 0, 9.2);
   camera.lookAt(0, 0, 0);
 
@@ -245,14 +245,18 @@ export function mountHeroLetters(container: HTMLElement): (() => void) | null {
     const vFovRad = THREE.MathUtils.degToRad(camera.fov);
     const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * camera.aspect);
 
-    const hPadding = width < 720 ? 1.18 : 1.48;
-    const vPadding = width < 720 ? 2.75 : 4.2;
+    const hPadding = width < 720 ? 1.12 : 1.44;
+    const vPadding = width < 720 ? 3.2 : 4.2;
     const neededZH = (totalWordWidth * hPadding) / (2 * Math.tan(hFovRad / 2));
     // Ensure vertical breathing room for top & bottom perimeter windows
     const neededZV = (targetHeight * vPadding) / (2 * Math.tan(vFovRad / 2));
 
-    wordGroup.position.y = width < 720 ? -0.28 : -0.34;
-    camera.position.set(0, 0, THREE.MathUtils.clamp(Math.max(neededZH, neededZV), 5.0, 24));
+    const z = THREE.MathUtils.clamp(Math.max(neededZH, neededZV), 5.0, 48);
+    const visibleHeight = 2 * z * Math.tan(vFovRad / 2);
+
+    // Position KYORO.DEV slightly above optical center on both desktop and mobile
+    wordGroup.position.y = (width < 720 ? 0.07 : 0.035) * visibleHeight;
+    camera.position.set(0, 0, z);
     camera.lookAt(0, 0, 0);
     return true;
   };

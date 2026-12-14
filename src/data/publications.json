@@ -10,7 +10,7 @@
     "title": "Artificial Intelligence Synthetic Image Detection Using Ensemble Convolutional Neural Network Model",
     "role": "Author & Presenter",
     "roleJa": "著者・発表者",
-    "summary": "Investigates synthetic and AI-generated image detection using an ensemble Convolutional Neural Network architecture to improve generalization over single-backbone classifiers.",
+    "summary": "Investigates AI-generated image detection using an ensemble of multiple CNNs to generalize better to unseen synthetic images.",
     "summaryJa": "複数のCNNを組み合わせたアンサンブル手法によって、未知の生成画像にも対応しやすいAI生成画像検出を検証した研究。",
     "abstract": [
       "The rapid advancement of generative artificial intelligence—including Generative Adversarial Networks (GANs) and modern diffusion architectures—has made it straightforward to produce hyper-realistic synthetic images that pose growing risks for digital deception, misinformation, and media authenticity.",

@@ -58,7 +58,7 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
           type="search"
           id="blog-archive-search"
           class="archive-search-input"
-          placeholder="Search title, tag, or platform..."
+          placeholder="タイトルやタグ・媒体で検索..."
           data-placeholder-en="Search title, tag, or platform..."
           data-placeholder-ja="タイトルやタグ・媒体で検索..."
         />
@@ -98,8 +98,16 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
                   decoding="async"
                 />
               ) : (
-                <div class={`archive-thumb-placeholder ${!post.isExternal ? 'is-local' : ''}`}>
-                  <span class="archive-thumb-icon">{post.shortTag}</span>
+                <div class="archive-thumb-placeholder">
+                  <img
+                    src="/assets/icondev.webp"
+                    alt=""
+                    class="archive-thumb-fallback-img"
+                    width="96"
+                    height="66"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
               )}
             </div>
@@ -107,9 +115,6 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
             <div class="archive-body">
               <div class="archive-meta-row">
                 <span class="archive-date">{post.date.replaceAll('-', '.')}</span>
-                <span class={`archive-source-tag ${!post.isExternal ? 'is-local' : ''}`}>
-                  {post.sourceLabel}
-                </span>
                 {post.readTime && <span class="archive-readtime">{post.readTime}</span>}
               </div>
 
@@ -324,25 +329,18 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
   .archive-thumb-placeholder {
     width: 100%;
     height: 100%;
-    background: var(--surface);
+    padding: 4px;
+    background: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .archive-thumb-placeholder.is-local {
-    background: rgba(55, 193, 62, 0.12);
-  }
-
-  .archive-thumb-icon {
-    font-size: 0.85rem;
-    font-weight: bold;
-    color: var(--text-muted);
-    letter-spacing: 0.06em;
-  }
-
-  .archive-thumb-placeholder.is-local .archive-thumb-icon {
-    color: var(--accent);
+  .archive-thumb-fallback-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
 
   .archive-body {
@@ -364,22 +362,6 @@ const categoryTabs: { id: BlogCategory; label: string; count: number }[] = [
   .archive-date {
     font-size: 0.85rem;
     color: var(--text-muted);
-  }
-
-  .archive-source-tag {
-    text-align: center;
-    font-size: 0.7rem;
-    font-weight: bold;
-    letter-spacing: 0.05em;
-    padding: 1px 6px;
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    background: var(--surface);
-  }
-
-  .archive-source-tag.is-local {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .archive-readtime {

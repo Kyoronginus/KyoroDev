@@ -2,7 +2,6 @@
 title: "GLSLで色収差つきのうねる等高線を作ってみた"
 date: "2026-12-13"
 summary: "背景用のWebGLフラグメントシェーダ1枚だけで、うねる等高線と画面端のレンズっぽい色収差を作ってみたメモです。"
-cover: "/assets/blog/dark-morphing-topo-shader-illustration-20261212-rect.png"
 tags: ["GLSL", "WebGL", "Shaders"]
 readTime: "5 min"
 ---

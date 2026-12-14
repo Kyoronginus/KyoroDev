@@ -314,6 +314,11 @@ export function initWorksTab(
            </div>`
         : '';
 
+      const rawTitleUrl = elLiveUrl.value.trim() || elRepoUrl.value.trim();
+      const previewTitleHtml = /^https?:\/\//i.test(rawTitleUrl)
+        ? `${escapeHtml(title)} <span style="font-size:0.75em;color:var(--text-muted);">-></span>`
+        : escapeHtml(title);
+
       sections.push(`
         <div>
           <div class="wk-prev-block-label">
@@ -323,7 +328,7 @@ export function initWorksTab(
           <div class="wk-prev-detail-card">
             ${detailHeroHtml}
             <div class="wk-prev-detail-head">
-              <h3 class="wk-prev-detail-title">${escapeHtml(title)}</h3>
+              <h3 class="wk-prev-detail-title">${previewTitleHtml}</h3>
               <span class="wk-prev-cat-badge" style="border-color:${escapeHtml(accent)};color:${escapeHtml(accent)};">
                 ${escapeHtml(cat)} · ${escapeHtml(year)}
               </span>

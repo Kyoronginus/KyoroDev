@@ -11,20 +11,6 @@ const discordId = (
   ''
 ).trim();
 const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
-
-function toSpotifyEmbedUrl(rawUrl: string): string | null {
-  try {
-    const parsed = new URL(rawUrl);
-    if (!parsed.hostname.includes('open.spotify.com')) return null;
-    const match = parsed.pathname.match(/\/(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/);
-    if (!match) return null;
-    return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&theme=0`;
-  } catch {
-    return null;
-  }
-}
-
-const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
 ---
 
 <section id="about" class="about-section">
@@ -81,19 +67,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
                 <span></span>
               </span>
             </div>
-
-            <div class={`sp-head-actions ${spotifyEmbedUrl ? '' : 'is-hidden'}`} id="sp-embed-actions">
-              <button
-                type="button"
-                class="sp-action-btn"
-                id="sp-embed-toggle"
-                aria-expanded="false"
-                data-embed-url={spotifyEmbedUrl || ''}
-                title="Toggle embedded player"
-              >
-                PLAY
-              </button>
-            </div>
           </div>
 
           <div class="sp-body">
@@ -141,10 +114,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
               </div>
             </div>
           </div>
-
-          {spotifyEmbedUrl && (
-            <div class="sp-embed-wrap is-hidden" id="sp-embed-wrap"></div>
-          )}
         </div>
       )}
 
@@ -594,32 +563,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     animation-delay: 0.12s;
   }
 
-  .sp-head-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .sp-action-btn {
-    padding: 1px 6px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text-muted);
-    font-family: inherit;
-    font-size: 0.64rem;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    text-decoration: none;
-    cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
-  }
-
-  .sp-action-btn:hover,
-  .sp-action-btn[aria-expanded='true'] {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
   .sp-body {
     display: flex;
     align-items: center;
@@ -683,19 +626,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .sp-embed-wrap {
-    border-top: 1px solid var(--border-subtle);
-    background: #0f0f10;
-    padding: 6px 0 0;
-  }
-
-  .sp-embed-wrap :global(iframe) {
-    display: block;
-    width: 100%;
-    height: 80px;
-    border: 0;
   }
 
   .is-hidden {
@@ -974,68 +904,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
     const elCoverLink = document.getElementById('sp-cover-link') as HTMLAnchorElement | null;
     const elCoverImg = document.getElementById('sp-cover-img') as HTMLImageElement | null;
     const elCoverFallback = document.getElementById('sp-cover-fallback');
-    const elEmbedActions = document.getElementById('sp-embed-actions');
-    const elEmbedToggle = document.getElementById('sp-embed-toggle') as HTMLButtonElement | null;
-    const elEmbedWrap = document.getElementById('sp-embed-wrap');
-
-    const toClientSpotifyEmbedUrl = (rawUrl: string): string => {
-      try {
-        const parsed = new URL(rawUrl);
-        if (!parsed.hostname.includes('open.spotify.com')) return '';
-        const match = parsed.pathname.match(
-          /\/(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/
-        );
-        if (!match) return '';
-        return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&theme=0`;
-      } catch {
-        return '';
-      }
-    };
-
-    const syncEmbedTarget = (trackUrl: string) => {
-      if (!elEmbedToggle || !elEmbedActions) return;
-      const nextEmbed = toClientSpotifyEmbedUrl(trackUrl);
-      if (nextEmbed) {
-        const prevEmbed = elEmbedToggle.dataset.embedUrl || '';
-        elEmbedToggle.dataset.embedUrl = nextEmbed;
-        elEmbedActions.classList.remove('is-hidden');
-        const existingIframe = elEmbedWrap?.querySelector('iframe');
-        if (existingIframe && prevEmbed !== nextEmbed) {
-          existingIframe.src = nextEmbed;
-        }
-      } else {
-        elEmbedToggle.dataset.embedUrl = '';
-        elEmbedActions.classList.add('is-hidden');
-        if (elEmbedWrap) {
-          elEmbedWrap.classList.add('is-hidden');
-          elEmbedToggle.classList.remove('is-active');
-          elEmbedToggle.setAttribute('aria-expanded', 'false');
-          elEmbedToggle.textContent = 'PLAY';
-        }
-      }
-    };
-
-    if (elEmbedToggle && elEmbedWrap && !elEmbedToggle.dataset.bound) {
-      elEmbedToggle.dataset.bound = '1';
-      elEmbedToggle.addEventListener('click', () => {
-        const willOpen = elEmbedWrap.classList.contains('is-hidden');
-        elEmbedWrap.classList.toggle('is-hidden', !willOpen);
-        elEmbedToggle.classList.toggle('is-active', willOpen);
-        elEmbedToggle.setAttribute('aria-expanded', String(willOpen));
-        elEmbedToggle.textContent = willOpen ? 'CLOSE' : 'PLAY';
-        if (willOpen && !elEmbedWrap.querySelector('iframe')) {
-          const embedUrl = elEmbedToggle.dataset.embedUrl || '';
-          if (embedUrl) {
-            const iframe = document.createElement('iframe');
-            iframe.src = embedUrl;
-            iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-            iframe.loading = 'lazy';
-            iframe.title = 'Spotify Web Player';
-            elEmbedWrap.appendChild(iframe);
-          }
-        }
-      });
-    }
 
     const SP_CACHE_KEY = 'kyorodev_spotify_last_track_v1';
     const spotifyLanyardId = (widget?.dataset.lanyardId || '').trim();
@@ -1110,7 +978,6 @@ const spotifyEmbedUrl = sp?.trackUrl ? toSpotifyEmbedUrl(sp.trackUrl) : null;
         elArtist.textContent = track.album ? `${track.artist} — ${track.album}` : track.artist;
       }
       if (elCoverLink) elCoverLink.href = targetUrl;
-      syncEmbedTarget(targetUrl);
       if (elCoverImg && elCoverFallback) {
         const safeCover = track.cover ? safeHttpUrl(track.cover, '') : '';
         if (safeCover) {

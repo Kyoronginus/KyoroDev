@@ -5,8 +5,8 @@ export const LANG_STORAGE_KEY = 'kyorodev_lang';
 let initialized = false;
 
 export function getLang(): SiteLang {
-  if (typeof document === 'undefined') return 'en';
-  return document.documentElement.dataset.lang === 'ja' ? 'ja' : 'en';
+  if (typeof document === 'undefined') return 'ja';
+  return document.documentElement.dataset.lang === 'en' ? 'en' : 'ja';
 }
 
 export function applyLangToDocument(
@@ -54,9 +54,9 @@ export function setLang(lang: SiteLang): void {
 
 function readStoredLang(): SiteLang {
   try {
-    return localStorage.getItem(LANG_STORAGE_KEY) === 'ja' ? 'ja' : 'en';
+    return localStorage.getItem(LANG_STORAGE_KEY) === 'en' ? 'en' : 'ja';
   } catch {
-    return 'en';
+    return 'ja';
   }
 }
 
@@ -71,7 +71,7 @@ export function initLangToggle(): void {
   }
   initialized = true;
 
-  const initial = document.documentElement.dataset.lang === 'ja' ? 'ja' : readStoredLang();
+  const initial = document.documentElement.dataset.lang === 'en' ? 'en' : readStoredLang();
   applyLangToDocument(initial);
   syncLangUI(initial);
 

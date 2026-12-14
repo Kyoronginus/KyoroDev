@@ -5,23 +5,23 @@
     "year": "2026",
     "category": "web",
     "categoryLabel": "web",
-    "summary": "Artist personal room in Astro with WebGL contour shader and physics carousel.",
+    "summary": "Personal illustration site built with Astro featuring a WebGL contour shader and a physics-driven carousel.",
     "summaryJa": "WebGLの等高線シェーダーと物理挙動のカルーセルを組み込んだ、Astro製のイラスト個人サイト。",
     "description": [
-      "My personal site as an illustrator, featuring my artworks and so on. Built with Astro, integrated with live widgets including self-made API to fetch every save on Clip Studio Paint, extract the thumbnail and updates the latest art progress on the website."
+      "A personal site built with Astro to showcase my illustrations. My favorite part is a module powered by a custom API that detects saves in my drawing app and automatically updates my art progress on the site."
     ],
     "descriptionJa": [
-      "自分のイラストを載せるためにAstroで組んだ個人サイト（kyoronginus.com）。背景にWebGLの等高線シェーダー（MorphingTopo）を敷いて、ぬるっと動くカルーセルや、Spotify・Discord・GitHub・お絵描草のウィジェットを繋いでいます。"
+      "自分のイラストを載せるためにAstroで組んだ個人サイトです。自作APIを用いてお絵描きソフト上での保存を検知し、進捗を自動でサイト上にアップデートするモジュールがお気に入りです。"
     ],
     "highlights": [
-      "Custom WebGL fragment shader rendering constant-width fwidth() simplex-noise topographic lines",
-      "60fps physics-interpolated strip/focus hero artwork carousel with touch and keyboard controls",
-      "Live Vercel KV visitor counter, Patreon feed integration, and local dev artwork manager"
+      "WebGL simplex-noise contour shader",
+      "Live modules showing my currently playing track, Discord status, drawing progress, and more",
+      "Displays Patreon posts and supporters"
     ],
     "highlightsJa": [
-      "fwidth()で線の太さを均一に保つWebGLのシンプレックスノイズ等高線シェーダー",
-      "タッチやキーボード操作でも滑らかに動く60fps物理補間のカルーセル",
-      "Vercel KVのアクセスカウンター、Patreon連携、ローカル開発用の作品管理画面までまとめて実装"
+      "WebGLのシンプレックスノイズ等高線シェーダー",
+      "聞いてる曲、Discordのステータス、絵の進捗などを表示するライブモジュール",
+      "Patreonの記事とサポーターを表示"
     ],
     "stack": [
       "Astro",
@@ -53,20 +53,20 @@
     "year": "2025",
     "category": "web",
     "categoryLabel": "web",
-    "summary": "Interactive Three.js & Cannon.es 3D scene pairing 2D pixel art with physics.",
-    "summaryJa": "2Dドット絵と3D物理演算を組み合わせた、Three.js & Cannon.es のインタラクティブシーン。",
+    "summary": "2.5D platformer website with physics simulation.",
+    "summaryJa": "物理演算を実装した2.5DのプラットフォーマーWebサイト",
     "description": [
-      "An interactive WebGL site built to showcase my OC Venna by combining 2D pixel art sprites with lit 3D geometry and rigid-body physics.",
-      "Powered by Three.js and Cannon.es with custom Blender models compressed via Draco and WebP textures to keep browser load times lightweight."
+      "A website I built to introduce my original character, Venna. It combines 2D pixel art with 3D models and adds physics simulation so you can even throw objects around. I made all the 2D and 3D assets myself—took a long time...",
+      "Built on Three.js and Cannon.es, with Blender 3D models Draco-compressed and textures converted to WebP to keep the site lightweight."
     ],
     "descriptionJa": [
-      "オリジナルキャラ「Venna」を紹介するために作ったインタラクティブなWebGLサイト。2Dのドット絵スプライトと、ライティングした3Dモデル・剛体物理をごちゃっと組み合わせています。",
+      "オリキャラのVennaちゃんを紹介するために作ったサイトです。2Dのドット絵と3Dモデルを組み合わせ、さらに物理演算も実装していて、物を投げたりすることもできます。2D, 3D問わず全てのアセットを自作しました。時間かかった…",
       "Three.jsとCannon.esをベースにしつつ、Blender製の3DモデルはDraco圧縮して、テクスチャもWebP化して重くならないように調整しました。"
     ],
     "highlights": [
-      "Custom Three.js lighting, shadows, materials, and Cannon.es rigid-body physics integration",
-      "All 2D sprites and 3D Blender models authored end-to-end",
-      "Draco mesh compression and WebP texture pipeline for fast initial web loads"
+      "Combines Three.js lighting and shadows with Cannon.es physics simulation",
+      "All 2D pixel sprites and 3D Blender models crafted from scratch",
+      "Draco compression and WebP textures for lightweight initial browser loading"
     ],
     "highlightsJa": [
       "Three.jsのライティング・影表現とCannon.esの物理演算を組み合わせ",
@@ -76,9 +76,7 @@
     "stack": [
       "Three.js",
       "Cannon.es",
-      "Draco",
-      "Blender",
-      "WebGL"
+      "Blender"
     ],
     "cover": "/assets/banners/uchinoko.webp",
     "coverAlt": "UCHINOKO KAWAII animated preview",
@@ -93,35 +91,37 @@
     "year": "2025",
     "category": "app",
     "categoryLabel": "app",
-    "summary": "CLIP STUDIO PAINT (.clip) save tracker with GitHub-style contribution graph.",
-    "summaryJa": "クリスタ（.clip）の保存履歴をGitHub風の草グラフとして残せるデスクトップアプリ。",
+    "summary": "A desktop companion for illustrators.",
+    "summaryJa": "絵描きのためのデスクトップコンパニオン",
     "description": [
-      "Oekakusa (お絵描草) is a desktop application that watches CLIP STUDIO PAINT (.clip) files and turns every save into a commit on a GitHub-style contribution graph.",
-      "Built with Tauri v2 (Rust) using a debounced notify file watcher. It extracts preview thumbnails directly from the embedded SQLite database inside .clip files, syncs commits to Firebase Firestore and Storage, exports timelapse GIFs, and runs composition/color analysis."
+      "Oekakusa is a desktop app that watches CLIP STUDIO PAINT (.clip) file saves and grows a GitHub-style contribution graph every time you save.",
+      "Powered by Tauri, it extracts preview thumbnails directly from the SQLite database inside .clip files. It also packs Firebase sync, timelapse GIF export, a to-do list, and composition/color analysis.",
+      "An API is also provided so you can use it to automatically update your progress elsewhere."
     ],
     "descriptionJa": [
-      "Oekakusa（お絵描草）は、CLIP STUDIO PAINT（.clip）ファイルの保存を監視して、セーブするたびにGitHubの草みたいなコントリビューショングラフを伸ばしてくれるデスクトップアプリです。",
-      "Tauri v2（Rust）とファイルウォッチャーで動いていて、.clip内のSQLiteデータベースからプレビュー用サムネだけを直接抜き出せます。Firebaseへの同期やタイムラプスGIF書き出し、構図・配色解析まで入れてあります。"
+      "Oekakusaは、CLIP STUDIO PAINT（.clip）ファイルの保存を監視して、セーブするたびにGitHubライクなコントリビューショングラフを伸ばしてくれるデスクトップアプリです。",
+      "Tauriで動いていて、.clip内のSQLiteデータベースからプレビュー用サムネだけを直接抜き出せます。Firebaseへの同期やタイムラプスGIF書き出し、ToDoリスト、構図・配色解析まで入れてあります。",
+      "APIも用意しているので、進捗を自動的に更新するなどの用途につかえます。"
     ],
     "highlights": [
-      "Reverse-engineered embedded SQLite CanvasPreview extraction from binary .clip containers without launching Clip Studio Paint",
-      "Debounced Rust notify file watcher preventing duplicate saves during atomic write cycles",
-      "Cloud sync across desktop and web dashboards via Firebase Auth, Firestore, and Storage",
-      "Timelapse GIF export, streak heatmap, and built-in Fibonacci/color analysis tools"
+      "Lightweight thumbnail extraction by parsing the SQLite database directly inside .clip files",
+      "Tiny app size—unlike Chromium-based desktop frameworks, Tauri builds its UI with the OS's built-in WebView",
+      "Syncs desktop app and web dashboard via Firebase Auth, Firestore, and Storage",
+      "Built-in timelapse GIF export, streak heatmap, and Fibonacci composition & color analysis tools"
     ],
     "highlightsJa": [
-      "クリスタを開かなくても、.clip内部のSQLite（CanvasPreview）を解析してサムネを直接抽出",
-      "ファイル保存時の重複検知を防ぐデバウンス付きRust（notify）監視",
+      ".clip内部のSQLiteを解析してサムネを直接抽出するので、軽い",
+      "TauriはChromiumベースのデスクトップフレームワークと違いOS内蔵のWebViewを使ってUIを構築するので、アプリ容量が非常に小さい",
       "Firebase Auth / Firestore / Storageでデスクトップ側とWebダッシュボードを同期",
       "タイムラプスGIF出力、継続ヒートマップ、フィボナッチ構図・配色解析ツールを内蔵"
     ],
     "stack": [
       "Rust",
-      "Tauri v2",
       "React",
       "TypeScript",
       "Firebase",
-      "SQLite"
+      "SQLite",
+      "Tauri"
     ],
     "cover": "/assets/banners/oekakusa.webp",
     "coverAlt": "Oekakusa animated dashboard preview from Kyororoom",
@@ -140,23 +140,23 @@
   {
     "id": "bangunin",
     "title": "Bangunin",
-    "year": "2025",
+    "year": "2026",
     "category": "app",
     "categoryLabel": "app",
-    "summary": "Geofenced iOS & watchOS commuter alarm that activates at departure and wakes you near your stop.",
+    "summary": "Location-based iOS & watchOS alarm that auto-arms at your departure station and wakes you right before your stop.",
     "summaryJa": "出発駅に着いたら自動でセットされ、降りる駅の手前で起こしてくれる位置情報連動のiOS / watchOSアラーム。",
     "description": [
-      "Bangunin is a location-based alarm for daily train commuters that rings only when approaching the destination station so riders never sleep past their stop.",
-      "The app automatically arms when arriving at a saved departure station, displays live progress via iOS Live Activities, and pairs with an Apple Watch companion for sound and haptic alerts directly on the wrist."
+      "Bangunin is a location-based alarm built to keep you from missing your train stop—it only goes off when you get close to your destination station.",
+      "Once you arrive at a saved departure station, it arms automatically and shows progress with iOS Live Activities. It also pairs with Apple Watch to wake you up reliably with wrist haptics and sound."
     ],
     "descriptionJa": [
       "Banguninは、電車の乗り過ごしを防ぐために作った、目的駅の近くに来たときだけ鳴る位置情報連動アラームです。",
       "登録しておいた出発駅に着くと自動で待機状態に入り、iOSのライブアクティビティで進行度を表示。Apple Watchとも連動して、手首の振動と音でちゃんと起こしてくれます。"
     ],
     "highlights": [
-      "Implemented CoreLocation region monitoring and geofencing logic for automatic station arming and destination wake alerts",
-      "Integrated AlarmKit, SwiftData persistence, Live Activities, and watchOS companion dismissal flow",
-      "Owned Git branch workflow, pull-request code reviews, and merge conflict resolution across the engineering team"
+      "Implemented CoreLocation geofencing for automatic departure-station detection and arrival-station alerts",
+      "Integrated AlarmKit, SwiftData, Live Activities, and the watchOS dismissal flow",
+      "Handled Git branch workflow, PR reviews, and merge conflict resolution for the team"
     ],
     "highlightsJa": [
       "CoreLocationのジオフェンシングで出発駅の自動検知と降車駅アラートを実装",
@@ -181,23 +181,23 @@
   {
     "id": "jastip",
     "title": "JASTIP!",
-    "year": "2025",
+    "year": "2026",
     "category": "game",
     "categoryLabel": "game",
-    "summary": "Hybrid tabletop board game & real-time iOS companion with QR scanning and suitcase packing.",
+    "summary": "Board game & real-time iOS companion combining QR scanning with puzzle-style suitcase packing.",
     "summaryJa": "QRスキャンとパズル式パッキングを合わせた、ボードゲーム＆リアルタイム連携iOSアプリ。",
     "description": [
-      "JASTIP! is a competitive hybrid board game for up to five players combining physical tabletop store tiles with an iOS companion app. Players scan item tiles to uncover session-randomized weights, fit polyomino pieces into weight-limited suitcases, and race to complete shared and personal orders across unpredictable round events.",
-      "Built with SwiftUI, UIKit gesture handling, CoreHaptics, and Firebase (Auth & Firestore) for real-time multiplayer state sync across turns, hidden weights, events, and scoring."
+      "JASTIP! is a hybrid board game for up to five players played with physical shop tiles on the table and an iOS app. Each time you scan a tile's QR code, the item gets a random weight—players pack items into their suitcase without exceeding the weight limit, get through events, and compete to fulfill orders.",
+      "On the app side, we crafted the tactile feel with SwiftUI, UIKit gestures, and CoreHaptics, while syncing turn progression, hidden weights, events, and scores in real time with Firebase (Auth & Firestore)."
     ],
     "descriptionJa": [
-      "JASTIP!は、テーブル上のショップタイルとiOSアプリを使って最大5人で遊べるハイブリッド型ボードゲームです。タイルのQRを読み取るたびにアイテムの重さがランダムに決まり、重量制限を超えないようスーツケースにポリオミノを詰め込みながら、ハプニングイベントを乗り越えて注文の達成を競います。",
+      "JASTIP!は、テーブル上のショップタイルとiOSアプリを使って最大5人で遊べるハイブリッド型ボードゲームです。タイルのQRを読み取るたびにアイテムの重さがランダムに決まり、重量制限を超えないようスーツケースにアイテムを詰め込みながら、イベントを乗り越えて注文の達成を競います。",
       "アプリ側はSwiftUI・UIKitジェスチャー・CoreHapticsで手触りまで作り込み、Firebase（Auth & Firestore）でターン進行、隠し重量、イベント、スコアをリアルタイム同期しています。"
     ],
     "highlights": [
-      "Vision QR scanner combining CoreMotion device orientation and CoreVideo rear-camera pixel analysis to detect whether the phone is resting flat on a table or lifted in hand and automatically switch front/back cameras",
-      "Real-time multiplayer sync via Firebase Auth and Firestore for hidden item weights, turn events, and final standings",
-      "Tactile polyomino suitcase packing interface powered by SwiftUI, UIKit gestures, and CoreHaptics"
+      "Vision QR scanner combining CoreMotion orientation and CoreVideo frame analysis to distinguish table-placed vs. handheld use and auto-switch front/rear cameras",
+      "Real-time sync via Firebase Auth / Firestore for hidden weights, turn events, and final standings",
+      "Tactile polyomino puzzle UI built with SwiftUI, UIKit gestures, and CoreHaptics"
     ],
     "highlightsJa": [
       "CoreMotionの姿勢とCoreVideoの映像解析で机置き／手持ちを見分け、前後カメラを自動切替するVision QRスキャナー",
@@ -212,16 +212,10 @@
       "CoreHaptics",
       "Firebase"
     ],
-    "cover": "/assets/projects/jastip.png",
+    "cover": "/assets/projects/jastip-image.png",
     "coverAlt": "JASTIP! board stores, event cards, and polyomino suitcase packing pieces",
     "coverFit": "contain",
     "previewMode": "dual",
-    "gallery": [
-      {
-        "src": "/assets/projects/jastip-packing.png",
-        "alt": "JASTIP! suitcase packing preview screen"
-      }
-    ],
     "accentColor": "#f59e0b",
     "linkLabel": "jastip-dice.netlify.app",
     "liveUrl": "https://jastip-dice.netlify.app/"
@@ -229,23 +223,23 @@
   {
     "id": "fibonacci-spiral-detection",
     "title": "Fibonacci Spiral Detection",
-    "year": "2025",
+    "year": "2024",
     "category": "web",
     "categoryLabel": "web",
-    "summary": "Composition analyzer fitting golden-ratio spirals via Rust Axum & Monte Carlo.",
+    "summary": "Composition analyzer using Rust Axum and Monte Carlo sampling to fit golden-ratio spirals onto lineart and illustration contours.",
     "summaryJa": "線画やイラストの輪郭から構図の黄金螺旋を当てはめてみる、Rust Axum + モンテカルロ法の解析ツール。",
     "description": [
-      "A web tool that analyzes artwork compositions by extracting image contours, clustering focal points, and fitting a logarithmic spiral approximating the golden ratio.",
-      "Runs a Rust Axum backend containerized with Docker on GCP, using Monte Carlo sampling to locate stable spiral fits across complex lineart."
+      "A web tool for checking composition that traces illustration contours, clusters likely focal points, and automatically fits a logarithmic spiral close to the golden ratio.",
+      "The Rust + Axum backend runs inside a Docker container on GCP, using Monte Carlo sampling to search for spirals without getting stuck in poor local minima even on complex lineart."
     ],
     "descriptionJa": [
       "イラストの輪郭線を拾って視線が集まりそうなポイントをクラスタリングし、黄金比に近い対数螺旋を自動でフィッティングする構図チェック用のWebツールです。",
       "GCPのDockerコンテナ上でRust + Axumのバックエンドを動かしていて、線が複雑な絵でも変な局所解にハマりにくいようモンテカルロサンプリングで螺旋を探しています。"
     ],
     "highlights": [
-      "Contour keypoint extraction and clustering pipeline written in Rust with an Axum HTTP service",
-      "Monte Carlo optimization model to avoid local minima on noisy lineart compositions",
-      "Containerized Docker deployment running on Google Cloud Platform"
+      "Contour keypoint extraction, clustering, and HTTP analysis pipeline built with Rust + Axum",
+      "Monte Carlo search model that holds up well even on line-heavy illustrations",
+      "Containerized with Docker and running on Google Cloud Platform"
     ],
     "highlightsJa": [
       "Rust + Axumで組んだ輪郭キーポイント抽出・クラスタリングとHTTP解析パイプライン",
@@ -275,23 +269,23 @@
   {
     "id": "bude",
     "title": "BuDe",
-    "year": "2025",
+    "year": "2026",
     "category": "app",
     "categoryLabel": "app",
-    "summary": "On-device CoreML & Vision iOS app inspecting food ingredient freshness in real time.",
+    "summary": "iOS app using CoreML and Vision to assess food ingredient freshness in real time completely on-device.",
     "summaryJa": "CoreMLとVisionを使って、端末内だけで食材の鮮度をリアルタイム判定するiOSアプリ。",
     "description": [
-      "BuDe is an iOS application that analyzes food ingredient condition in real time using the device camera and on-device machine learning, classifying freshness status and surfacing practical handling and storage tips.",
-      "Built on SwiftUI following MVVM architecture with CoreML and Apple Vision for low-latency offline inference."
+      "BuDe is an iOS app that analyzes your phone's camera feed in real time with on-device machine learning to tell you ingredient freshness and storage tips on the spot.",
+      "Built with SwiftUI and MVVM architecture, all inference runs on-device via CoreML and Apple Vision—low latency with no server communication."
     ],
     "descriptionJa": [
       "BuDeは、スマホのカメラ映像をオンデバイス機械学習でリアルタイムに解析し、食材の新鮮さや保存のコツをすぐ教えてくれるiOSアプリです。",
       "SwiftUI + MVVM構成にしていて、CoreMLとApple Visionでサーバー通信なし・低遅延のまま端末上だけで推論が完結します。"
     ],
     "highlights": [
-      "Curated and annotated 300+ potato images with localization masks to train the freshness classification model",
-      "Built the SwiftUI MVVM camera scanning interface and real-time bounding-box status overlay",
-      "Zero remote inference latency—all CoreML + Vision classification runs fully on device"
+      "Collected and region-annotated 300+ potato images to train the freshness classification model",
+      "Implemented a SwiftUI MVVM camera scanning screen that overlays bounding boxes in real time",
+      "Low-latency, completely offline operation powered by on-device CoreML + Vision inference with no server communication"
     ],
     "highlightsJa": [
       "300枚以上のジャガイモ画像を集めて領域アノテーションを付け、鮮度判定モデルを学習",
