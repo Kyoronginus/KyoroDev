@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import type { Redis } from '@upstash/redis';
+import { getRedisClient, jsonResponse, readEnv } from '../../lib/redis';
 
 export const prerender = false;
 
@@ -6,6 +8,12 @@ const TOKEN_ENDPOINT = 'https://accounts.spotify.com/api/token';
 const NOW_PLAYING_ENDPOINT = 'https://api.spotify.com/v1/me/player/currently-playing';
 const RECENTLY_PLAYED_ENDPOINT = 'https://api.spotify.com/v1/me/player/recently-played?limit=1';
 const UPSTREAM_TIMEOUT_MS = 8000;
+
+const TOKEN_CACHE_KEY = 'kyorodev:spotify:access_token';
+const TRACK_CACHE_KEY = 'kyorodev:spotify:last_track';
+const RATE_LIMIT_KEY = 'kyorodev:spotify:rate_limit_until';
+const TRACK_FRESH_MS = 35_000;
+const TRACK_CACHE_TTL_SEC = 60 * 60 * 24 * 7;
 
 interface SpotifyTrackPayload {
   configured: boolean;
@@ -16,6 +24,10 @@ interface SpotifyTrackPayload {
   albumImageUrl: string;
   songUrl: string;
   timestamp?: number;
+}
+
+interface CachedSpotifyTrack extends SpotifyTrackPayload {
+  fetchedAt: number;
 }
 
 interface SpotifyImage {
@@ -38,24 +50,20 @@ interface SpotifyTrackItem {
   };
 }
 
-function readEnv(key: string): string {
-  const procEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
-    ?.env;
-  const procVal = procEnv?.[key];
-  if (procVal && procVal.trim()) return procVal.trim();
-  const viteEnv = import.meta.env as Record<string, string | boolean | undefined>;
-  const viteVal = viteEnv[key];
-  return typeof viteVal === 'string' ? viteVal.trim() : '';
+class SpotifyRateLimitError extends Error {
+  readonly cooldownSec: number;
+  constructor(endpoint: string, cooldownSec: number) {
+    super(`Spotify ${endpoint} rate-limited (429), cooling down for ${cooldownSec}s`);
+    this.cooldownSec = cooldownSec;
+  }
 }
 
-function jsonResponse(body: Record<string, unknown>, cacheControl = 'no-store'): Response {
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': cacheControl,
-    },
-  });
+function parseRetryAfterSec(res: Response): number {
+  const raw = Number(res.headers.get('retry-after'));
+  if (Number.isFinite(raw) && raw > 0) {
+    return Math.min(1800, Math.max(45, Math.ceil(raw)));
+  }
+  return 60;
 }
 
 function formatTrackPayload(
@@ -78,11 +86,48 @@ function formatTrackPayload(
   };
 }
 
-async function fetchAccessToken(
+function toPublicPayload(cached: CachedSpotifyTrack, forcePaused = false): Record<string, unknown> {
+  const { fetchedAt: _fetchedAt, ...payload } = cached;
+  return forcePaused ? { ...payload, isPlaying: false } : payload;
+}
+
+async function cacheTrack(redis: Redis | null, payload: SpotifyTrackPayload): Promise<void> {
+  if (!redis || !payload.title) return;
+  const record: CachedSpotifyTrack = { ...payload, fetchedAt: Date.now() };
+  try {
+    await redis.set(TRACK_CACHE_KEY, record, { ex: TRACK_CACHE_TTL_SEC });
+  } catch {
+    // Non-fatal cache write error
+  }
+}
+
+async function recordRateLimit(redis: Redis | null, cooldownSec: number): Promise<void> {
+  if (!redis) return;
+  try {
+    await redis.set(RATE_LIMIT_KEY, Date.now() + cooldownSec * 1000, { ex: cooldownSec });
+  } catch {
+    // Non-fatal cache write error
+  }
+}
+
+async function getAccessToken(
+  redis: Redis | null,
   clientId: string,
   clientSecret: string,
-  refreshToken: string
+  refreshToken: string,
+  bypassCache = false
 ): Promise<string> {
+  if (redis && !bypassCache) {
+    try {
+      const cachedToken = await redis.get<string>(TOKEN_CACHE_KEY);
+      if (typeof cachedToken === 'string' && cachedToken.trim()) {
+        return cachedToken.trim();
+      }
+    } catch {
+      // Fall through cleanly
+    }
+  }
+
   const basic = btoa(`${clientId}:${clientSecret}`);
   const response = await fetch(TOKEN_ENDPOINT, {
     method: 'POST',
@@ -97,15 +142,65 @@ async function fetchAccessToken(
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 
+  if (response.status === 429) {
+    throw new SpotifyRateLimitError('token', parseRetryAfterSec(response));
+  }
+
   if (!response.ok) {
     throw new Error(`Spotify token refresh failed (${response.status})`);
   }
 
-  const data = (await response.json()) as { access_token?: string };
+  const data = (await response.json()) as { access_token?: string; expires_in?: number };
   if (!data.access_token) {
     throw new Error('Spotify token response missing access_token');
   }
+
+  if (redis) {
+    const ttlSec = Math.max(60, Math.min(3000, Number(data.expires_in || 3600) - 300));
+    try {
+      await redis.set(TOKEN_CACHE_KEY, data.access_token, { ex: ttlSec });
+    } catch {
+      // Non-fatal cache write error
+    }
+  }
+
   return data.access_token;
+}
+
+async function fetchSpotifyEndpoint(
+  url: string,
+  label: string,
+  redis: Redis | null,
+  clientId: string,
+  clientSecret: string,
+  refreshToken: string,
+  tokenRef: { value: string }
+): Promise<Response> {
+  let res = await fetch(url, {
+    headers: { Authorization: `Bearer ${tokenRef.value}` },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  });
+
+  if (res.status === 401) {
+    if (redis) {
+      try {
+        await redis.del(TOKEN_CACHE_KEY);
+      } catch {
+        // Ignore
+      }
+    }
+    tokenRef.value = await getAccessToken(redis, clientId, clientSecret, refreshToken, true);
+    res = await fetch(url, {
+      headers: { Authorization: `Bearer ${tokenRef.value}` },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+  }
+
+  if (res.status === 429) {
+    throw new SpotifyRateLimitError(label, parseRetryAfterSec(res));
+  }
+
+  return res;
 }
 
 export const GET: APIRoute = async () => {
@@ -122,14 +217,67 @@ export const GET: APIRoute = async () => {
     });
   }
 
-  try {
-    const accessToken = await fetchAccessToken(clientId, clientSecret, refreshToken);
-    const authHeaders = { Authorization: `Bearer ${accessToken}` };
+  const redis = getRedisClient();
+  let cachedTrack: CachedSpotifyTrack | null = null;
+  let rateLimitUntil = 0;
 
-    const nowRes = await fetch(NOW_PLAYING_ENDPOINT, {
-      headers: authHeaders,
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  if (redis) {
+    try {
+      const [trackVal, rlVal] = await Promise.all([
+        redis.get<CachedSpotifyTrack>(TRACK_CACHE_KEY),
+        redis.get<number>(RATE_LIMIT_KEY),
+      ]);
+      if (trackVal && typeof trackVal === 'object' && trackVal.title) {
+        cachedTrack = trackVal;
+      }
+      if (typeof rlVal === 'number' && Number.isFinite(rlVal)) {
+        rateLimitUntil = rlVal;
+      }
+    } catch {
+      // Proceed cleanly without cache
+    }
+  }
+
+  const nowMs = Date.now();
+  if (rateLimitUntil > nowMs) {
+    if (cachedTrack) {
+      return jsonResponse(
+        toPublicPayload(cachedTrack, true),
+        200,
+        'public, s-maxage=30, stale-while-revalidate=30'
+      );
+    }
+    return jsonResponse({
+      configured: true,
+      isPlaying: false,
+      rateLimited: true,
+      title: '',
+      artist: '',
     });
+  }
+
+  if (cachedTrack && nowMs - cachedTrack.fetchedAt < TRACK_FRESH_MS) {
+    return jsonResponse(
+      toPublicPayload(cachedTrack, false),
+      200,
+      'public, s-maxage=25, stale-while-revalidate=15'
+    );
+  }
+
+  try {
+    const tokenRef = {
+      value: await getAccessToken(redis, clientId, clientSecret, refreshToken),
+    };
+
+    const nowRes = await fetchSpotifyEndpoint(
+      NOW_PLAYING_ENDPOINT,
+      'currently-playing',
+      redis,
+      clientId,
+      clientSecret,
+      refreshToken,
+      tokenRef
+    );
 
     let pausedItem: SpotifyTrackItem | null = null;
 
@@ -140,9 +288,12 @@ export const GET: APIRoute = async () => {
       };
 
       if (nowData?.item?.name && nowData.is_playing) {
+        const livePayload = formatTrackPayload(nowData.item, true, Math.floor(Date.now() / 1000));
+        await cacheTrack(redis, livePayload);
         return jsonResponse(
-          { ...formatTrackPayload(nowData.item, true, Math.floor(Date.now() / 1000)) },
-          'public, s-maxage=10, stale-while-revalidate=5'
+          { ...livePayload },
+          200,
+          'public, s-maxage=25, stale-while-revalidate=15'
         );
       }
 
@@ -153,10 +304,15 @@ export const GET: APIRoute = async () => {
       console.error(`Spotify currently-playing failed with status ${nowRes.status}`);
     }
 
-    const recentRes = await fetch(RECENTLY_PLAYED_ENDPOINT, {
-      headers: authHeaders,
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    });
+    const recentRes = await fetchSpotifyEndpoint(
+      RECENTLY_PLAYED_ENDPOINT,
+      'recently-played',
+      redis,
+      clientId,
+      clientSecret,
+      refreshToken,
+      tokenRef
+    );
 
     if (recentRes.ok) {
       const recentData = (await recentRes.json()) as {
@@ -167,9 +323,12 @@ export const GET: APIRoute = async () => {
         const playedAt = latest.played_at
           ? Math.floor(new Date(latest.played_at).getTime() / 1000)
           : undefined;
+        const recentPayload = formatTrackPayload(latest.track, false, playedAt);
+        await cacheTrack(redis, recentPayload);
         return jsonResponse(
-          { ...formatTrackPayload(latest.track, false, playedAt) },
-          'public, s-maxage=15, stale-while-revalidate=10'
+          { ...recentPayload },
+          200,
+          'public, s-maxage=30, stale-while-revalidate=20'
         );
       }
     } else {
@@ -177,18 +336,52 @@ export const GET: APIRoute = async () => {
     }
 
     if (pausedItem) {
+      const pausedPayload = formatTrackPayload(pausedItem, false);
+      await cacheTrack(redis, pausedPayload);
       return jsonResponse(
-        { ...formatTrackPayload(pausedItem, false) },
-        'public, s-maxage=15, stale-while-revalidate=10'
+        { ...pausedPayload },
+        200,
+        'public, s-maxage=30, stale-while-revalidate=20'
       );
     }
 
-    return jsonResponse(
-      { configured: true, isPlaying: false, title: '', artist: '' },
-      'public, s-maxage=15, stale-while-revalidate=10'
-    );
+    if (cachedTrack) {
+      return jsonResponse(
+        toPublicPayload(cachedTrack, true),
+        200,
+        'public, s-maxage=30, stale-while-revalidate=20'
+      );
+    }
+
+    return jsonResponse({ configured: true, isPlaying: false, title: '', artist: '' });
   } catch (err) {
+    if (err instanceof SpotifyRateLimitError) {
+      console.error(err.message);
+      await recordRateLimit(redis, err.cooldownSec);
+      if (cachedTrack) {
+        return jsonResponse(
+          toPublicPayload(cachedTrack, true),
+          200,
+          'public, s-maxage=30, stale-while-revalidate=30'
+        );
+      }
+      return jsonResponse({
+        configured: true,
+        isPlaying: false,
+        rateLimited: true,
+        title: '',
+        artist: '',
+      });
+    }
+
     console.error('Spotify API handler error:', err);
+    if (cachedTrack) {
+      return jsonResponse(
+        toPublicPayload(cachedTrack, true),
+        200,
+        'public, s-maxage=20, stale-while-revalidate=20'
+      );
+    }
     return jsonResponse({
       configured: true,
       isPlaying: false,

@@ -1198,10 +1198,13 @@ const experienceIntroJa = siteConfig.aboutExperienceIntroJa?.length
       }
     };
 
+    let lastSpotifyFetchAt = 0;
+
     const pollSpotifyStandalone = async () => {
       if (document.hidden || !widget) return;
       try {
         if (apiUrl) {
+          lastSpotifyFetchAt = Date.now();
           const res = await fetch(apiUrl);
           if (!res.ok) {
             if (!hasRenderedTrack) setFallbackState();
@@ -1218,10 +1221,10 @@ const experienceIntroJa = siteConfig.aboutExperienceIntroJa?.length
             return;
           }
 
-          useLanyardFallback = false;
           const playing = Boolean(data.isPlaying ?? data.is_playing);
           const title = typeof data.title === 'string' ? data.title : typeof data.name === 'string' ? data.name : '';
           if (title) {
+            useLanyardFallback = false;
             applyTrack(
               {
                 title,
@@ -1232,7 +1235,11 @@ const experienceIntroJa = siteConfig.aboutExperienceIntroJa?.length
               },
               playing
             );
+          } else if (lastLanyardJson?.data?.listening_to_spotify && lastLanyardJson.data.spotify?.song) {
+            useLanyardFallback = Boolean(spotifyLanyardId || discordUserId);
+            applyLanyardSpotify(lastLanyardJson);
           } else {
+            useLanyardFallback = Boolean(data.rateLimited && (spotifyLanyardId || discordUserId));
             widget.classList.remove('is-live');
             if (!hasRenderedTrack) setFallbackState();
           }
@@ -1262,13 +1269,19 @@ const experienceIntroJa = siteConfig.aboutExperienceIntroJa?.length
 
     if (widget && (apiUrl || (spotifyLanyardId && !sameLanyardId))) {
       pollSpotifyStandalone();
-      spotifyPollTimer = window.setInterval(pollSpotifyStandalone, 15000);
+      spotifyPollTimer = window.setInterval(pollSpotifyStandalone, 45000);
     }
 
     aboutVisibilityHandler = () => {
       if (document.hidden) return;
       if (sharedLanyard) pollLanyard();
-      if (widget && (apiUrl || (spotifyLanyardId && !sameLanyardId))) pollSpotifyStandalone();
+      if (
+        widget &&
+        (apiUrl || (spotifyLanyardId && !sameLanyardId)) &&
+        Date.now() - lastSpotifyFetchAt >= 20000
+      ) {
+        pollSpotifyStandalone();
+      }
     };
     document.addEventListener('visibilitychange', aboutVisibilityHandler);
   }

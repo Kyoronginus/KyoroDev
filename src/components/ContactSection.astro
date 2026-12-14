@@ -221,9 +221,8 @@ const contactIntroJa = siteConfig.contactIntroJa || [];
       void (async () => {
         try {
           const counted = sessionStorage.getItem('kyorodev_counted') === '1';
-          const res = await fetch('/api/views', {
-            method: counted ? 'GET' : 'POST',
-          });
+          const endpoint = counted ? '/api/views' : '/api/views?inc=1';
+          const res = await fetch(endpoint, { cache: 'no-store' });
           if (!res.ok) return;
           const data = (await res.json()) as { configured?: boolean; views?: number | null };
           if (data.configured && typeof data.views === 'number' && Number.isFinite(data.views)) {
