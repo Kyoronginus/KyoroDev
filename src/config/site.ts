@@ -53,6 +53,10 @@ export interface SiteConfig {
   aboutIntroJa: string[];
   aboutFactsEn: string[];
   aboutFactsJa: string[];
+  aboutExperienceIntroEn?: string[];
+  aboutExperienceIntroJa?: string[];
+  aboutExperienceEn?: string[];
+  aboutExperienceJa?: string[];
   contactIntroEn: string[];
   contactIntroJa: string[];
   externalFeeds: ExternalFeedSource[];

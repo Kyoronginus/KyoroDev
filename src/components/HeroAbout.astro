@@ -11,6 +11,35 @@ const discordId = (
   ''
 ).trim();
 const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
+const hasExperienceEn =
+  (siteConfig.aboutExperienceIntroEn?.length || 0) > 0 ||
+  (siteConfig.aboutExperienceEn?.length || 0) > 0;
+const hasExperienceJa =
+  (siteConfig.aboutExperienceIntroJa?.length || 0) > 0 ||
+  (siteConfig.aboutExperienceJa?.length || 0) > 0;
+const hasExperience = hasExperienceEn || hasExperienceJa;
+
+function splitExperienceLine(raw: string): { period?: string; detail: string } {
+  const idx = raw.indexOf(' | ');
+  if (idx > 0 && idx < 36) {
+    return {
+      period: raw.slice(0, idx).trim(),
+      detail: raw.slice(idx + 3).trim(),
+    };
+  }
+  return { detail: raw };
+}
+
+const experienceItemsEn = (siteConfig.aboutExperienceEn || []).map(splitExperienceLine);
+const experienceItemsJa = (
+  siteConfig.aboutExperienceJa?.length
+    ? siteConfig.aboutExperienceJa
+    : siteConfig.aboutExperienceEn || []
+).map(splitExperienceLine);
+const experienceIntroEn = siteConfig.aboutExperienceIntroEn || [];
+const experienceIntroJa = siteConfig.aboutExperienceIntroJa?.length
+  ? siteConfig.aboutExperienceIntroJa
+  : experienceIntroEn;
 ---
 
 <section id="about" class="about-section">
@@ -130,8 +159,15 @@ const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
           <span>STATUS</span>
         </div>
         <div class="discord-body">
-          <span class="status-text" id="discord-status-text">{siteConfig.statusLabel}</span>
-          <div class="activity-text" id="discord-activity-text">{siteConfig.statusActivity}</div>
+          <span class="status-text" id="discord-status-text">
+            {discordId ? 'LOADING...' : siteConfig.statusLabel || 'OFFLINE'}
+          </span>
+          <div
+            class={`activity-text ${discordId || !siteConfig.statusActivity ? 'is-hidden' : ''}`}
+            id="discord-activity-text"
+          >
+            {!discordId ? siteConfig.statusActivity : ''}
+          </div>
         </div>
       </div>
 
@@ -227,6 +263,51 @@ const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
           ))}
         </ul>
       </div>
+
+      {hasExperience && (
+        <div class="about-experience">
+          <h3 class="name">EXPERIENCE</h3>
+          <div data-lang-only="en">
+            {experienceIntroEn.length > 0 && (
+              <div class="intro-text">
+                {experienceIntroEn.map((paragraph) => (
+                  <p class="intro-paragraph">{paragraph}</p>
+                ))}
+              </div>
+            )}
+            {experienceItemsEn.length > 0 && (
+              <ul class="facts-list">
+                {experienceItemsEn.map((item) => (
+                  <li>
+                    {item.period && <span class="exp-period">{item.period}</span>}
+                    <span>{item.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div data-lang-only="ja">
+            {experienceIntroJa.length > 0 && (
+              <div class="intro-text">
+                {experienceIntroJa.map((paragraph) => (
+                  <p class="intro-paragraph">{paragraph}</p>
+                ))}
+              </div>
+            )}
+            {experienceItemsJa.length > 0 && (
+              <ul class="facts-list">
+                {experienceItemsJa.map((item) => (
+                  <li>
+                    {item.period && <span class="exp-period">{item.period}</span>}
+                    <span>{item.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   </div>
 </section>
@@ -469,6 +550,19 @@ const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
     color: var(--text);
     line-height: 1.65;
     margin-bottom: 0;
+  }
+
+  .about-experience {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .exp-period {
+    color: var(--text-dim);
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+    margin-right: 8px;
   }
 
   /* Spotify Widget in 220px left sidebar (Kyororoom SpotifyWidget port) */
@@ -838,6 +932,11 @@ const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
         name?: string;
         state?: string;
         details?: string;
+        emoji?: {
+          name?: string;
+          id?: string;
+          animated?: boolean;
+        };
       }>;
     };
   }
@@ -849,15 +948,26 @@ const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
     const activityEl = document.getElementById('discord-activity-text');
     if (!widget || !dotEl || !statusEl || !activityEl) return;
 
-    const fallbackLabel = widget.dataset.fallbackLabel || 'BUILDING';
-    const fallbackActivity = widget.dataset.fallbackActivity || 'dev.kyoronginus.com';
+    const fallbackLabel = (widget.dataset.fallbackLabel || 'OFFLINE').trim() || 'OFFLINE';
+    const fallbackActivity = (widget.dataset.fallbackActivity || '').trim();
+
+    const setActivityLine = (text: string) => {
+      if (text) {
+        activityEl.textContent = text;
+        activityEl.title = text;
+        activityEl.classList.remove('is-hidden');
+      } else {
+        activityEl.textContent = '';
+        activityEl.removeAttribute('title');
+        activityEl.classList.add('is-hidden');
+      }
+    };
 
     if (!data?.discord_status) {
-      dotEl.style.backgroundColor = 'var(--accent)';
+      dotEl.style.backgroundColor = '#747f8d';
       dotEl.style.boxShadow = 'none';
       statusEl.textContent = fallbackLabel;
-      activityEl.textContent = fallbackActivity;
-      activityEl.title = fallbackActivity;
+      setActivityLine(fallbackActivity);
       return;
     }
 
@@ -874,22 +984,29 @@ const spotifyLanyardId = (sp?.lanyardUserId || discordId || '').trim();
     statusEl.textContent = status.toUpperCase();
 
     const activities = Array.isArray(data.activities) ? data.activities : [];
-    const customAct = activities.find(
-      (a) => (a.type === 4 || a.name === 'Custom Status') && a.state
-    );
+    const customAct = activities.find((a) => a.type === 4 || a.name === 'Custom Status');
     const appAct = activities.find(
       (a) => a.type !== 2 && a.id !== 'spotify:1' && a.type !== 4 && a.name && a.name !== 'Custom Status'
     );
 
-    let activityLine = fallbackActivity;
-    if (customAct?.state) {
-      activityLine = `"${customAct.state}"`;
-    } else if (appAct?.name) {
+    let activityLine = '';
+    if (customAct) {
+      const emoji = customAct.emoji?.name && !customAct.emoji?.id ? customAct.emoji.name : '';
+      const msg = (customAct.state || '').trim();
+      if (emoji && msg) {
+        activityLine = `${emoji} "${msg}"`;
+      } else if (msg) {
+        activityLine = `"${msg}"`;
+      } else if (emoji) {
+        activityLine = emoji;
+      }
+    }
+
+    if (!activityLine && appAct?.name) {
       activityLine = appAct.details ? `${appAct.name}: ${appAct.details}` : appAct.name;
     }
 
-    activityEl.textContent = activityLine;
-    activityEl.title = activityLine;
+    setActivityLine(activityLine);
   }
 
   function initSpotifyAndLanyardWidgets() {

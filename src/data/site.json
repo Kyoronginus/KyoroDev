@@ -11,8 +11,8 @@
   "xUrl": "https://x.com/kyoro_ina",
   "linkedinUrl": "https://www.linkedin.com/",
   "discordUserId": "980689739143327764",
-  "statusLabel": "BUILDING",
-  "statusActivity": "dev.kyoronginus.com",
+  "statusLabel": "OFFLINE",
+  "statusActivity": "",
   "heroBgWord": "PORTFOLIO",
   "heroWord": "KYORO.DEV",
   "heroSubtitle": "Developer Portfolio",
@@ -70,6 +70,18 @@
     "母語は日本語。インドネシア語と英語も話せます。",
     "普段は「きょろ」と呼ばれてるので、そのまま気軽に呼んでください。",
     "よく書くのは JS/TS, Swift あたり。まだまだ勉強中です。"
+  ],
+  "aboutExperienceIntroEn": [
+
+  ],
+  "aboutExperienceIntroJa": [
+
+  ],
+  "aboutExperienceEn": [
+
+  ],
+  "aboutExperienceJa": [
+ 
   ],
   "contactIntroEn": [
     "If you have any development-related inquiries or want to get in touch, feel free to reach out at the email address below."

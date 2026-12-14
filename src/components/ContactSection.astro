@@ -57,7 +57,7 @@ const contactIntroJa = siteConfig.contactIntroJa || [];
     <div class="visitor-counter widget">
       <div class="counter-content">
         <div class="counter-label">Visit</div>
-        <div class="counter-display" id="visitor-counter-display">000142</div>
+        <div class="counter-display" id="visitor-counter-display">------</div>
       </div>
     </div>
   </div>
@@ -216,20 +216,28 @@ const contactIntroJa = siteConfig.contactIntroJa || [];
     }
 
     const counterEl = document.getElementById('visitor-counter-display');
-    if (counterEl) {
-      try {
-        const key = 'kyorodev_visits';
-        const counted = sessionStorage.getItem('kyorodev_counted');
-        let val = Number(localStorage.getItem(key) || '142');
-        if (!counted) {
-          val += 1;
-          localStorage.setItem(key, String(val));
-          sessionStorage.setItem('kyorodev_counted', '1');
+    if (counterEl && !counterEl.dataset.loading) {
+      counterEl.dataset.loading = '1';
+      void (async () => {
+        try {
+          const counted = sessionStorage.getItem('kyorodev_counted') === '1';
+          const res = await fetch('/api/views', {
+            method: counted ? 'GET' : 'POST',
+          });
+          if (!res.ok) return;
+          const data = (await res.json()) as { configured?: boolean; views?: number | null };
+          if (data.configured && typeof data.views === 'number' && Number.isFinite(data.views)) {
+            counterEl.textContent = String(Math.max(0, Math.floor(data.views))).padStart(6, '0');
+            if (!counted) {
+              sessionStorage.setItem('kyorodev_counted', '1');
+            }
+          }
+        } catch {
+          // Keep placeholder if counter API is unreachable
+        } finally {
+          delete counterEl.dataset.loading;
         }
-        counterEl.textContent = String(val).padStart(6, '0');
-      } catch {
-        // Keep default
-      }
+      })();
     }
   }
 

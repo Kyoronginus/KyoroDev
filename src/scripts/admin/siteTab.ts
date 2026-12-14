@@ -78,6 +78,10 @@ export function initSiteTab(
   const elIntroJa = document.getElementById('st-intro-ja') as HTMLTextAreaElement;
   const elFactsEn = document.getElementById('st-facts-en') as HTMLTextAreaElement;
   const elFactsJa = document.getElementById('st-facts-ja') as HTMLTextAreaElement;
+  const elExpIntroEn = document.getElementById('st-exp-intro-en') as HTMLTextAreaElement | null;
+  const elExpIntroJa = document.getElementById('st-exp-intro-ja') as HTMLTextAreaElement | null;
+  const elExpEn = document.getElementById('st-exp-en') as HTMLTextAreaElement | null;
+  const elExpJa = document.getElementById('st-exp-ja') as HTMLTextAreaElement | null;
 
   const elEmailUser = document.getElementById('st-email-user') as HTMLInputElement;
   const elEmailDomain = document.getElementById('st-email-domain') as HTMLInputElement;
@@ -294,6 +298,10 @@ export function initSiteTab(
     elIntroJa.value = (cfg.aboutIntroJa || []).join('\n\n');
     elFactsEn.value = (cfg.aboutFactsEn || []).join('\n');
     elFactsJa.value = (cfg.aboutFactsJa || []).join('\n');
+    if (elExpIntroEn) elExpIntroEn.value = (cfg.aboutExperienceIntroEn || []).join('\n\n');
+    if (elExpIntroJa) elExpIntroJa.value = (cfg.aboutExperienceIntroJa || []).join('\n\n');
+    if (elExpEn) elExpEn.value = (cfg.aboutExperienceEn || []).join('\n');
+    if (elExpJa) elExpJa.value = (cfg.aboutExperienceJa || []).join('\n');
     elEmailUser.value = cfg.emailUser;
     elEmailDomain.value = cfg.emailDomain;
     elGithubUser.value = cfg.githubUsername;
@@ -384,6 +392,10 @@ export function initSiteTab(
       aboutIntroJa: splitParagraphs(elIntroJa.value),
       aboutFactsEn: splitLines(elFactsEn.value),
       aboutFactsJa: splitLines(elFactsJa.value),
+      aboutExperienceIntroEn: splitParagraphs(elExpIntroEn?.value || ''),
+      aboutExperienceIntroJa: splitParagraphs(elExpIntroJa?.value || ''),
+      aboutExperienceEn: splitLines(elExpEn?.value || ''),
+      aboutExperienceJa: splitLines(elExpJa?.value || ''),
       emailUser: elEmailUser.value.trim(),
       emailDomain: elEmailDomain.value.trim(),
       githubUsername: elGithubUser.value.trim(),

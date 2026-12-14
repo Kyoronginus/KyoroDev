@@ -640,6 +640,14 @@ function normalizeSiteConfig(raw, existing) {
     aboutIntroJa: paragraphList(raw.aboutIntroJa ?? existing.aboutIntroJa),
     aboutFactsEn: stringList(raw.aboutFactsEn ?? existing.aboutFactsEn),
     aboutFactsJa: stringList(raw.aboutFactsJa ?? existing.aboutFactsJa),
+    aboutExperienceIntroEn: paragraphList(
+      raw.aboutExperienceIntroEn ?? existing.aboutExperienceIntroEn ?? []
+    ),
+    aboutExperienceIntroJa: paragraphList(
+      raw.aboutExperienceIntroJa ?? existing.aboutExperienceIntroJa ?? []
+    ),
+    aboutExperienceEn: stringList(raw.aboutExperienceEn ?? existing.aboutExperienceEn ?? []),
+    aboutExperienceJa: stringList(raw.aboutExperienceJa ?? existing.aboutExperienceJa ?? []),
     contactIntroEn: paragraphList(raw.contactIntroEn ?? existing.contactIntroEn ?? []),
     contactIntroJa: paragraphList(raw.contactIntroJa ?? existing.contactIntroJa ?? []),
     externalFeeds: feeds,
